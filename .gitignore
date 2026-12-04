@@ -35,3 +35,5 @@ dataset/train/*
 !dataset/train/.gitkeep
 dataset/val/*
 !dataset/val/.gitkeep
+dataset/test/*
+!dataset/test/.gitkeep

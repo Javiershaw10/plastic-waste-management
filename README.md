@@ -21,7 +21,7 @@ mobile/                  Aplikasi Android Flutter
 PRD.md                   Kebutuhan produk
 ```
 
-Dataset yang sudah ada tidak dipindahkan atau diubah. Folder `dataset/test` disiapkan untuk pembagian data pengujian terpisah sesuai PRD.
+Dataset diatur dalam empat kelas (HDPE, PET, PP, dan PS). Test set dibuat dengan pemilihan stratified berbasis grup sumber agar hasil augmentasi dari gambar sumber yang sama tidak tersebar antara test dan train/val.
 
 ## Persiapan lingkungan
 
@@ -42,7 +42,23 @@ Jalankan dari direktori root proyek. Instalasi PyTorch dapat disesuaikan dengan 
 
 ```powershell
 python -m pip install -r ml\requirements.txt
+$env:PYTHONPATH = "ml\src"
 ```
+
+Tinjau rencana pembagian test (dry-run), lalu jalankan pembagian satu kali:
+
+```powershell
+python -m plastic_waste_ml.prepare_test_split
+python -m plastic_waste_ml.prepare_test_split --apply
+```
+
+Validasi seluruh gambar dalam ketiga split melalui dataloader:
+
+```powershell
+python -m plastic_waste_ml.verify_dataloader
+```
+
+Konfigurasi kelas, ukuran input, dan normalisasi bersama berada di `ml/src/plastic_waste_ml/config.py`. Transformasi validasi/inferensi deterministik dan augmentasi training berada di `preprocessing.py`.
 
 ### Aplikasi Android
 
@@ -53,4 +69,4 @@ cd mobile
 flutter pub get
 ```
 
-Tahap ini hanya menyiapkan struktur dan konfigurasi awal. Endpoint backend, pipeline data/model, dan fitur aplikasi belum diimplementasikan.
+Tahap ini menyiapkan data dan preprocessing. Model belum dilatih; endpoint backend dan fitur aplikasi belum diimplementasikan.
