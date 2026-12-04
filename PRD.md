@@ -316,7 +316,7 @@ dikerjakan jika waktu memungkinkan:
 1.  Model hanya dirancang untuk mengenali empat kategori plastik yang
     telah ditentukan.
 2.  Hasil prediksi dipengaruhi kualitas gambar, pencahayaan, sudut
-    pengambilan gambar, dan kondisi objek.
+    pengambilan gambar, dgan kondisi objek.
 3.  Model dapat menghasilkan prediksi yang salah, termasuk ketika skor
     keyakinannya tinggi.
 4.  Informasi daur ulang yang ditampilkan bersifat umum dan dapat
