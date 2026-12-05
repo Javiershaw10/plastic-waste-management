@@ -21,7 +21,7 @@ mobile/                  Aplikasi Android Flutter
 PRD.md                   Kebutuhan produk
 ```
 
-Dataset diatur dalam empat kelas (HDPE, PET, PP, dan PS). Test set dibuat dengan pemilihan stratified berbasis grup sumber agar hasil augmentasi dari gambar sumber yang sama tidak tersebar antara test dan train/val.
+Dataset plastik yang tersedia diatur dalam empat kelas (HDPE, PET, PP, dan PS). Mode open-set opsional menambahkan kelas `NON_PLASTIC` agar model dapat belajar menolak gambar di luar empat kelas plastik tersebut.
 
 dataset = https://www.kaggle.com/datasets/aliefrahmanhakim/type-of-plastic-waste-dataset
 
@@ -84,6 +84,32 @@ python -m plastic_waste_ml.evaluate
 
 Evaluasi juga menyediakan `--max-batches` untuk dry-run. Hasilnya disimpan di `ml/reports/`; evaluasi penuh tidak membatasi jumlah batch.
 
+#### Menyiapkan model untuk menolak objek nonplastik
+
+Model empat kelas lama tetap menjadi default. Untuk melatih model ResNet50 open-set, sediakan gambar beragam yang bukan plastik pada `dataset/train/NON_PLASTIC` dan `dataset/val/NON_PLASTIC`. Sertakan contoh wajah dan berbagai objek lain, bukan hanya satu jenis objek. Gambar untuk test harus berasal dari sumber berbeda dari train/val.
+
+Setelah data train/val tersedia, rencanakan lalu pindahkan grup sumber terpilih ke `dataset/test/NON_PLASTIC`:
+
+```powershell
+python -m plastic_waste_ml.prepare_test_split --include-non-plastic
+python -m plastic_waste_ml.prepare_test_split --include-non-plastic --apply
+python -m plastic_waste_ml.verify_dataloader --include-non-plastic
+```
+
+Latih dan evaluasi model open-set secara terpisah. Checkpoint ini tidak menimpa model empat kelas yang sedang digunakan:
+
+```powershell
+python -m plastic_waste_ml.train --model resnet50 --include-non-plastic --epochs 10
+python -m plastic_waste_ml.evaluate --model resnet50 --include-non-plastic
+```
+
+Training open-set memberi bobot loss berbanding terbalik dengan jumlah gambar per kelas agar kelas NON_PLASTIC yang lebih besar tidak mendominasi. Evaluasi test tetap diperlukan untuk memeriksa precision dan recall tiap kelas.
+Evaluasi open-set menulis metrik precision/recall/F1 per kelas ke `ml/reports/open_set/`.
+
+Pada komputer Windows dengan PyTorch/CUDA yang sesuai, jalankan `.\ml\run_open_set_training.ps1` dari PowerShell root proyek. Skrip memeriksa GPU dan folder dataset, memvalidasi gambar, lalu menjalankan training serta evaluasi. Untuk komputer tanpa GPU, training CPU dapat berlangsung sangat lama.
+
+Aktifkan checkpoint setelah evaluasi test menunjukkan hasil memadai dengan mengatur `RESNET50_MODEL_ARTIFACT=resnet50_open_set` sebelum menjalankan backend. Tanpa variabel tersebut, backend tetap memakai checkpoint empat kelas lama.
+
 ### Aplikasi Android
 
 Memerlukan Flutter SDK dan Android toolchain:
@@ -93,4 +119,4 @@ cd mobile
 flutter pub get
 ```
 
-Model dapat dilatih dan dievaluasi melalui skrip di `plastic_waste_ml`; endpoint backend dan fitur aplikasi belum diimplementasikan.
+Frontend Flutter berkomunikasi dengan FastAPI di `backend/`; petunjuk menjalankan keduanya tersedia di `mobile/README.md` dan `backend/README.md`.

@@ -23,8 +23,8 @@ from torch.utils.data import DataLoader
 from plastic_waste_ml.config import (
     BATCH_SIZE,
     CLASS_NAMES,
-    CLASS_TO_INDEX,
     DATASET_ROOT,
+    OPEN_SET_CLASS_NAMES,
     PROJECT_ROOT,
 )
 from plastic_waste_ml.datasets import PlasticWasteImageFolder, validate_class_mapping
@@ -33,7 +33,11 @@ from plastic_waste_ml.preprocessing import build_inference_transform
 from plastic_waste_ml.train import MODEL_NAMES
 
 
-def _load_checkpoint(path: Path, model_name: str) -> dict[str, Any]:
+def _load_checkpoint(
+    path: Path,
+    model_name: str,
+    class_names: tuple[str, ...],
+) -> dict[str, Any]:
     if not path.is_file():
         raise FileNotFoundError(
             f"Checkpoint not found: {path}. Train {model_name} before evaluation."
@@ -41,18 +45,19 @@ def _load_checkpoint(path: Path, model_name: str) -> dict[str, Any]:
     checkpoint = torch.load(path, map_location="cpu", weights_only=True)
     if checkpoint.get("model_name") != model_name:
         raise ValueError(f"Checkpoint {path} does not contain model {model_name}")
-    if checkpoint.get("class_names") != list(CLASS_NAMES):
+    class_to_idx = {class_name: index for index, class_name in enumerate(class_names)}
+    if checkpoint.get("class_names") != list(class_names):
         raise ValueError(f"Checkpoint {path} has an unexpected class order")
-    if checkpoint.get("class_to_idx") != CLASS_TO_INDEX:
+    if checkpoint.get("class_to_idx") != class_to_idx:
         raise ValueError(f"Checkpoint {path} has an unexpected label mapping")
-    mapping_path = path.with_name(f"{model_name}_classes.json")
+    mapping_path = path.with_name(f"{path.stem.removesuffix('_best')}_classes.json")
     if not mapping_path.is_file():
         raise FileNotFoundError(f"Label mapping not found: {mapping_path}")
     with mapping_path.open(encoding="utf-8") as file:
         mapping = json.load(file)
-    if mapping.get("class_names") != list(CLASS_NAMES):
+    if mapping.get("class_names") != list(class_names):
         raise ValueError(f"Label mapping {mapping_path} has an unexpected class order")
-    if mapping.get("class_to_idx") != CLASS_TO_INDEX:
+    if mapping.get("class_to_idx") != class_to_idx:
         raise ValueError(f"Label mapping {mapping_path} does not match configuration")
     return checkpoint
 
@@ -74,7 +79,9 @@ def _predict(
             targets.extend(labels.tolist())
             predictions.extend(outputs.argmax(dim=1).cpu().tolist())
     if not targets:
-        raise ValueError("No test batches were processed; check the dataset and --max-batches")
+        raise ValueError(
+            "No test batches were processed; check the dataset and --max-batches"
+        )
     return targets, predictions
 
 
@@ -95,7 +102,9 @@ def _write_comparison(rows: list[dict[str, Any]], report_dir: Path) -> None:
 
     markdown_path = report_dir / "model_comparison.md"
     with markdown_path.open("w", encoding="utf-8") as file:
-        file.write("| Model | Accuracy | Precision (macro) | Recall (macro) | F1 (macro) | Samples |\n")
+        file.write(
+            "| Model | Accuracy | Precision (macro) | Recall (macro) | F1 (macro) | Samples |\n"
+        )
         file.write("|---|---:|---:|---:|---:|---:|\n")
         for row in rows:
             file.write(
@@ -109,6 +118,7 @@ def evaluate(
     model_names: list[str] | tuple[str, ...] = MODEL_NAMES,
     max_batches: int | None = None,
     batch_size: int = BATCH_SIZE,
+    include_non_plastic: bool = False,
 ) -> list[dict[str, Any]]:
     """Evaluate models, save confusion matrices, and write comparison tables."""
     if not model_names:
@@ -122,11 +132,13 @@ def evaluate(
     if batch_size <= 0:
         raise ValueError("batch_size must be greater than zero")
 
+    class_names = OPEN_SET_CLASS_NAMES if include_non_plastic else CLASS_NAMES
     dataset = PlasticWasteImageFolder(
         root=str(DATASET_ROOT / "test"),
         transform=build_inference_transform(),
+        class_names=class_names,
     )
-    validate_class_mapping(dataset, "test")
+    validate_class_mapping(dataset, "test", class_names)
     if not dataset:
         raise ValueError("No images found in dataset/test")
     loader = DataLoader(
@@ -140,23 +152,48 @@ def evaluate(
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model_dir = PROJECT_ROOT / "ml" / "models"
     report_dir = PROJECT_ROOT / "ml" / "reports"
+    if include_non_plastic:
+        report_dir = report_dir / "open_set"
     report_dir.mkdir(parents=True, exist_ok=True)
     rows: list[dict[str, Any]] = []
 
     for model_name in model_names:
-        checkpoint_path = model_dir / f"{model_name}_best.pth"
-        checkpoint = _load_checkpoint(checkpoint_path, model_name)
-        model = build_model(model_name, pretrained=False)
+        artifact_name = f"{model_name}_open_set" if include_non_plastic else model_name
+        checkpoint_path = model_dir / f"{artifact_name}_best.pth"
+        checkpoint = _load_checkpoint(checkpoint_path, model_name, class_names)
+        model = build_model(
+            model_name,
+            pretrained=False,
+            num_classes=len(class_names),
+        )
         model.load_state_dict(checkpoint["state_dict"])
         model.to(device)
         targets, predictions = _predict(model, loader, device, max_batches)
         precision, recall, f1, _ = precision_recall_fscore_support(
             targets,
             predictions,
-            labels=list(range(len(CLASS_NAMES))),
+            labels=list(range(len(class_names))),
             average="macro",
             zero_division=0,
         )
+        class_precision, class_recall, class_f1, class_support = (
+            precision_recall_fscore_support(
+                targets,
+                predictions,
+                labels=list(range(len(class_names))),
+                average=None,
+                zero_division=0,
+            )
+        )
+        class_metrics = {
+            class_name: {
+                "precision": float(class_precision[index]),
+                "recall": float(class_recall[index]),
+                "f1": float(class_f1[index]),
+                "support": int(class_support[index]),
+            }
+            for index, class_name in enumerate(class_names)
+        }
         row = {
             "model": model_name,
             "accuracy": accuracy_score(targets, predictions),
@@ -166,15 +203,19 @@ def evaluate(
             "samples": len(targets),
         }
         rows.append(row)
+        class_metrics_path = report_dir / f"{artifact_name}_per_class_metrics.json"
+        with class_metrics_path.open("w", encoding="utf-8") as file:
+            json.dump(class_metrics, file, indent=2)
+            file.write("\n")
 
         matrix = confusion_matrix(
             targets,
             predictions,
-            labels=list(range(len(CLASS_NAMES))),
+            labels=list(range(len(class_names))),
         )
         display = ConfusionMatrixDisplay(
             confusion_matrix=matrix,
-            display_labels=CLASS_NAMES,
+            display_labels=class_names,
         )
         figure, axis = plt.subplots(figsize=(7, 6))
         display.plot(ax=axis, cmap="Blues", colorbar=False, values_format="d")
@@ -187,6 +228,12 @@ def evaluate(
             f"precision={precision:.4f}, recall={recall:.4f}, "
             f"f1={f1:.4f}, samples={len(targets)}"
         )
+        for class_name, metrics in class_metrics.items():
+            print(
+                f"  {class_name}: precision={metrics['precision']:.4f}, "
+                f"recall={metrics['recall']:.4f}, f1={metrics['f1']:.4f}, "
+                f"support={metrics['support']}"
+            )
 
     _write_comparison(rows, report_dir)
     print(f"Comparison table: {report_dir / 'model_comparison.csv'}")
@@ -212,11 +259,17 @@ def main() -> None:
         default=BATCH_SIZE,
         help=f"Batch size (default: {BATCH_SIZE})",
     )
+    parser.add_argument(
+        "--include-non-plastic",
+        action="store_true",
+        help="Evaluate open-set checkpoints against the five-class test split",
+    )
     args = parser.parse_args()
     evaluate(
         model_names=args.model or MODEL_NAMES,
         max_batches=args.max_batches,
         batch_size=args.batch_size,
+        include_non_plastic=args.include_non_plastic,
     )
 
 

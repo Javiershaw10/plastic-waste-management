@@ -6,6 +6,7 @@ from starlette.concurrency import run_in_threadpool
 from app.config import (
     CONFIDENCE_THRESHOLD,
     MAX_UPLOAD_BYTES,
+    NON_PLASTIC_CLASS_NAME,
     TOP_TWO_MARGIN_THRESHOLD,
 )
 from app.schemas import HealthResponse, PredictionResponse
@@ -52,20 +53,30 @@ async def predict(
     ranked = sorted(probabilities.items(), key=lambda item: item[1], reverse=True)
     predicted_class, confidence = ranked[0]
     margin = confidence - ranked[1][1]
-    recognized = (
+    confident = (
         confidence >= CONFIDENCE_THRESHOLD and margin >= TOP_TWO_MARGIN_THRESHOLD
     )
+    if not confident:
+        status = "unknown"
+        predicted_plastic_class = None
+        message = (
+            "Objek belum dapat dikenali. Coba foto ulang dengan cahaya cukup, "
+            "satu objek, dan kamera tidak bergerak."
+        )
+    elif predicted_class == NON_PLASTIC_CLASS_NAME:
+        status = "non_plastic"
+        predicted_plastic_class = None
+        message = "Objek ini tidak dikenali sebagai salah satu jenis plastik."
+    else:
+        status = "recognized"
+        predicted_plastic_class = predicted_class
+        message = "Jenis plastik berhasil diprediksi."
 
     return PredictionResponse(
-        status="recognized" if recognized else "unknown",
-        predicted_class=predicted_class if recognized else None,
+        status=status,
+        predicted_class=predicted_plastic_class,
         confidence=confidence,
         margin=margin,
         class_probabilities=probabilities,
-        message=(
-            "Jenis plastik berhasil diprediksi."
-            if recognized
-            else "Objek belum dapat dikenali. Coba foto ulang dengan cahaya cukup, "
-            "satu objek, dan kamera tidak bergerak."
-        ),
+        message=message,
     )

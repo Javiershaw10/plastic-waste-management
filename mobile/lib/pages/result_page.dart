@@ -3,26 +3,26 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/plastic_types.dart';
+import '../data/prediction_result.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_components.dart';
 
 class ResultPage extends StatelessWidget {
   const ResultPage({
-    required this.hasResult,
+    required this.prediction,
     required this.imageBytes,
-    required this.plasticType,
     required this.onScanAgain,
     super.key,
   });
 
-  final bool hasResult;
+  final PredictionResult? prediction;
   final Uint8List? imageBytes;
-  final PlasticType plasticType;
   final VoidCallback onScanAgain;
 
   @override
   Widget build(BuildContext context) {
-    if (!hasResult) {
+    final result = prediction;
+    if (result == null) {
       return Center(
         child: SingleChildScrollView(
           child: Container(
@@ -34,7 +34,14 @@ class ResultPage extends StatelessWidget {
             ),
             child: Column(
               children: [
-                const BottleMascot(size: 130),
+                if (imageBytes == null)
+                  const BottleMascot(size: 130)
+                else
+                  ImagePreview(
+                    imageBytes: imageBytes,
+                    height: 250,
+                    fit: BoxFit.contain,
+                  ),
                 const SizedBox(height: 12),
                 Text(
                   'Belum ada hasil',
@@ -62,12 +69,21 @@ class ResultPage extends StatelessWidget {
       );
     }
 
+    final plasticType = result.plasticType;
+    if (result.status == PredictionStatus.unknown || plasticType == null) {
+      return _unknownResult(result);
+    }
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final desktop = MediaQuery.sizeOf(context).width > 1024;
         final wide = desktop || constraints.maxWidth > 850;
-        final summary = _summaryCard(desktop: desktop);
-        final details = _details();
+        final summary = _summaryCard(
+          desktop: desktop,
+          prediction: result,
+          plasticType: plasticType,
+        );
+        final details = _details(plasticType);
         return SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -112,7 +128,78 @@ class ResultPage extends StatelessWidget {
     );
   }
 
-  Widget _summaryCard({required bool desktop}) {
+  Widget _unknownResult(PredictionResult result) {
+    final isNonPlastic = result.status == PredictionStatus.nonPlastic;
+    return Center(
+      child: SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 620),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(28),
+            decoration: BoxDecoration(
+              color: AppColors.cream,
+              borderRadius: BorderRadius.circular(32),
+            ),
+            child: Column(
+              children: [
+                const BottleMascot(size: 130),
+                const SizedBox(height: 12),
+                Text(
+                  isNonPlastic
+                      ? 'Bukan sampah plastik'
+                      : 'Objek belum dikenali',
+                  textAlign: TextAlign.center,
+                  style: displayStyle(size: 26, weight: FontWeight.w800),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  result.message,
+                  textAlign: TextAlign.center,
+                  style: bodyStyle(color: AppColors.muted),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.mint,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '${isNonPlastic ? 'Keyakinan non-plastik' : 'Keyakinan tertinggi'} '
+                    '${(result.confidence * 100).round()}%',
+                    style: bodyStyle(
+                      size: 12,
+                      weight: FontWeight.w800,
+                      color: AppColors.leafDark,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 360),
+                  child: PrimaryButton(
+                    label: 'Coba Scan Lagi',
+                    icon: Icons.refresh_rounded,
+                    onPressed: onScanAgain,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _summaryCard({
+    required bool desktop,
+    required PredictionResult prediction,
+    required PlasticType plasticType,
+  }) {
     return Container(
       padding: EdgeInsets.all(desktop ? 28 : 18),
       decoration: BoxDecoration(
@@ -127,15 +214,19 @@ class ResultPage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 SizedBox(
-                  width: 110,
-                  child: ImagePreview(imageBytes: imageBytes, height: 140),
+                  width: 240,
+                  child: ImagePreview(
+                    imageBytes: imageBytes,
+                    height: 240,
+                    fit: BoxFit.contain,
+                  ),
                 ),
                 const SizedBox(width: 14),
-                const BottleMascot(size: 140),
+                const BottleMascot(size: 120),
               ],
             )
           else
-            ImagePreview(imageBytes: imageBytes, height: 210),
+            ImagePreview(imageBytes: imageBytes, height: 240),
           const SizedBox(height: 16),
           Text(
             'Ini kemungkinan besar...',
@@ -171,8 +262,10 @@ class ResultPage extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              _badge('Keyakinan model 92%'),
-              _badge('Contoh hasil demo'),
+              _badge(
+                'Keyakinan model ${(prediction.confidence * 100).round()}%',
+              ),
+              _badge('Selisih ${(prediction.margin * 100).round()}%'),
             ],
           ),
           const SizedBox(height: 10),
@@ -196,7 +289,7 @@ class ResultPage extends StatelessWidget {
     );
   }
 
-  Widget _details() {
+  Widget _details(PlasticType plasticType) {
     return Column(
       children: [
         InfoCard(

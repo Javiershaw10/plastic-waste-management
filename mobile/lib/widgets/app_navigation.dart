@@ -70,17 +70,16 @@ class DesktopHeader extends StatelessWidget {
               color: AppColors.ink,
             ),
           ),
-          if (title != null) ...[
-            const SizedBox(width: 24),
-            Flexible(
-              child: Text(
-                title!,
-                overflow: TextOverflow.ellipsis,
-                style: displayStyle(size: 26, weight: FontWeight.w800),
-              ),
-            ),
-          ],
-          const Spacer(),
+          const SizedBox(width: 24),
+          Expanded(
+            child: title == null
+                ? const SizedBox.shrink()
+                : Text(
+                    title!,
+                    overflow: TextOverflow.ellipsis,
+                    style: displayStyle(size: 26, weight: FontWeight.w800),
+                  ),
+          ),
           Container(
             key: const ValueKey('desktop-navigation'),
             padding: const EdgeInsets.all(5),

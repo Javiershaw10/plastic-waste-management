@@ -67,6 +67,7 @@ void main() {
     final desktopNavigation = find.byKey(const ValueKey('desktop-navigation'));
     expect(desktopNavigation, findsOneWidget);
     expect(tester.getTopLeft(desktopNavigation).dy, lessThan(100));
+    final navigationPosition = tester.getTopLeft(desktopNavigation);
     expect(
       tester.getSize(find.text('Yuk kenali sampah plastikmu')).height,
       greaterThan(0),
@@ -74,6 +75,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.tap(find.byKey(const ValueKey('nav-learn')));
     await tester.pumpAndSettle();
+    expect(tester.getTopLeft(desktopNavigation), navigationPosition);
     expect(find.text('Kenalan sama 4 jenis plastik yuk!'), findsOneWidget);
     final learnBanner = tester.getRect(
       find.byKey(const ValueKey('learn-banner')),
@@ -88,6 +90,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('nav-scan')));
     await tester.pumpAndSettle();
+    expect(tester.getTopLeft(desktopNavigation), navigationPosition);
     expect(find.text('Sudah pas?'), findsOneWidget);
     expect(find.text('Cahaya terang'), findsOneWidget);
     expect(find.text('Foto di tempat yang cukup cahaya'), findsOneWidget);
@@ -97,6 +100,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('nav-result')));
     await tester.pumpAndSettle();
+    expect(tester.getTopLeft(desktopNavigation), navigationPosition);
     expect(find.text('Belum ada hasil'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

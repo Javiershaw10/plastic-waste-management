@@ -6,11 +6,7 @@ import '../data/plastic_types.dart';
 import '../theme/app_theme.dart';
 
 class PageHeading extends StatelessWidget {
-  const PageHeading({
-    required this.title,
-    this.subtitle,
-    super.key,
-  });
+  const PageHeading({required this.title, this.subtitle, super.key});
 
   final String title;
   final String? subtitle;
@@ -70,10 +66,7 @@ class _PrimaryButtonState extends State<PrimaryButton> {
           boxShadow: _pressed || !isEnabled
               ? const []
               : const [
-                  BoxShadow(
-                    color: AppColors.leafDark,
-                    offset: Offset(0, 4),
-                  ),
+                  BoxShadow(color: AppColors.leafDark, offset: Offset(0, 4)),
                 ],
         ),
         child: Material(
@@ -263,9 +256,7 @@ class TipsCard extends StatelessWidget {
                     text: 'Tips: ',
                     style: TextStyle(fontWeight: FontWeight.w800),
                   ),
-                  TextSpan(
-                    text: 'foto di tempat terang, satu objek saja ya!',
-                  ),
+                  TextSpan(text: 'foto di tempat terang, satu objek saja ya!'),
                 ],
               ),
             ),
@@ -277,10 +268,7 @@ class TipsCard extends StatelessWidget {
 }
 
 class BottleMascot extends StatelessWidget {
-  const BottleMascot({
-    this.size = 112,
-    super.key,
-  });
+  const BottleMascot({this.size = 112, super.key});
 
   final double size;
 
@@ -360,24 +348,26 @@ class BottleMascot extends StatelessWidget {
   }
 
   Widget _eye(double size) => Container(
-        width: size,
-        height: size,
-        decoration: const BoxDecoration(
-          color: AppColors.ink,
-          shape: BoxShape.circle,
-        ),
-      );
+    width: size,
+    height: size,
+    decoration: const BoxDecoration(
+      color: AppColors.ink,
+      shape: BoxShape.circle,
+    ),
+  );
 }
 
 class ImagePreview extends StatelessWidget {
   const ImagePreview({
     required this.imageBytes,
     this.height = 230,
+    this.fit = BoxFit.cover,
     super.key,
   });
 
   final Uint8List? imageBytes;
   final double height;
+  final BoxFit fit;
 
   @override
   Widget build(BuildContext context) {
@@ -388,9 +378,7 @@ class ImagePreview extends StatelessWidget {
           color: AppColors.cream,
           borderRadius: BorderRadius.circular(26),
         ),
-        child: const Center(
-          child: BottleMascot(size: 120),
-        ),
+        child: const Center(child: BottleMascot(size: 120)),
       );
     }
     return ClipRRect(
@@ -399,7 +387,7 @@ class ImagePreview extends StatelessWidget {
         imageBytes!,
         height: height,
         width: double.infinity,
-        fit: BoxFit.cover,
+        fit: fit,
       ),
     );
   }
@@ -446,10 +434,7 @@ class InfoCard extends StatelessWidget {
 }
 
 class DashedPreviewBorder extends StatelessWidget {
-  const DashedPreviewBorder({
-    required this.child,
-    super.key,
-  });
+  const DashedPreviewBorder({required this.child, super.key});
 
   final Widget child;
 
@@ -457,10 +442,7 @@ class DashedPreviewBorder extends StatelessWidget {
   Widget build(BuildContext context) {
     return CustomPaint(
       painter: _DashedRRectPainter(),
-      child: Padding(
-        padding: const EdgeInsets.all(4),
-        child: child,
-      ),
+      child: Padding(padding: const EdgeInsets.all(4), child: child),
     );
   }
 }
@@ -474,10 +456,7 @@ class _DashedRRectPainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
     final path = Path()
       ..addRRect(
-        RRect.fromRectAndRadius(
-          Offset.zero & size,
-          const Radius.circular(32),
-        ),
+        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(32)),
       );
     for (final metric in path.computeMetrics()) {
       var distance = 0.0;

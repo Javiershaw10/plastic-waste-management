@@ -96,7 +96,7 @@ Navigasi menyesuaikan ukuran layar.
 
 **Scan** — judul "Scan Plastik" → frame pratinjau besar (radius 32) dengan sudut putus-putus hijau → "Sudah pas? Pastikan objek terlihat jelas" → dua pill "Kamera" & "Galeri" → tombol utama "Klasifikasikan ✨" → tips foto dalam tiga kartu berikon: cahaya terang, satu objek, dan tidak buram → link "Ganti gambar". Kosong: ilustrasi + "Belum ada gambar".
 
-**Result** — kartu perayaan: thumbnail + maskot, "Ini kemungkinan besar..." + badge besar "PET ♳" + nama lengkap → pill "Keyakinan model 92%" + "Ini prediksi, bukan jaminan pasti benar" → kartu "Apa itu PET?" → kartu "Karakteristik" (chip) → kartu "Daur Ulang ♻️" + "Aturan bisa berbeda di tiap daerah" → tombol "Scan Lagi". Belum ada hasil: ajakan ke Scan.
+**Result** — kartu perayaan: pratinjau foto yang cukup besar + maskot, "Ini kemungkinan besar..." + badge besar "PET ♳" + nama lengkap → pill "Keyakinan model 92%" + "Ini prediksi, bukan jaminan pasti benar" → kartu "Apa itu PET?" → kartu "Karakteristik" (chip) → kartu "Daur Ulang ♻️" + "Aturan bisa berbeda di tiap daerah" → tombol "Scan Lagi". Belum ada hasil: ajakan ke Scan.
 
 **Learn** — banner "Kenalan sama 4 jenis plastik yuk!" + maskot → 4 kartu besar berwarna (kode, nama, nama lengkap, contoh) → kartu "Bagaimana aplikasi ini bekerja?" → kartu "Keterbatasan".
 

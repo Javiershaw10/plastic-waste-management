@@ -189,6 +189,7 @@ Hasil klasifikasi minimal menampilkan:
 -   Deskripsi dan karakteristik.
 -   Informasi umum mengenai daur ulang.
 -   Jika skor keyakinan tertinggi model berada di bawah ambang batas (*confidence threshold*, misalnya < 0.55) atau selisih skor dua kelas teratas terlalu kecil (< 0.15), sistem mengembalikan status bahwa objek tidak dikenali sebagai sampah plastik (HDPE, PET, PP, atau PS) dan menyarankan pengguna mengambil foto ulang.
+-   Jika model open-set memprediksi kelas tambahan `NON_PLASTIC` dengan skor yang melewati ambang, sistem menampilkan bahwa gambar bukan salah satu jenis plastik yang didukung. Model ini memerlukan data nonplastik yang beragam dan evaluasi terpisah sebelum diaktifkan.
 
 
 

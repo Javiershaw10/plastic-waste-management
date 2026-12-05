@@ -8,8 +8,8 @@ from itertools import islice
 from pathlib import Path
 from typing import Any
 
-from sklearn.metrics import accuracy_score, f1_score
 import torch
+from sklearn.metrics import accuracy_score, f1_score
 from torch import nn
 from torch.utils.data import DataLoader
 from tqdm import tqdm
@@ -17,8 +17,9 @@ from tqdm import tqdm
 from plastic_waste_ml.config import (
     BATCH_SIZE,
     CLASS_NAMES,
-    CLASS_TO_INDEX,
     DATASET_ROOT,
+    NON_PLASTIC_CLASS_NAME,
+    OPEN_SET_CLASS_NAMES,
     PROJECT_ROOT,
 )
 from plastic_waste_ml.datasets import PlasticWasteImageFolder, validate_class_mapping
@@ -37,8 +38,12 @@ LEARNING_RATES = {
 SEED = 42
 
 
-def _validate_dataset(dataset: PlasticWasteImageFolder, split_name: str) -> None:
-    validate_class_mapping(dataset, split_name)
+def _validate_dataset(
+    dataset: PlasticWasteImageFolder,
+    split_name: str,
+    class_names: tuple[str, ...],
+) -> None:
+    validate_class_mapping(dataset, split_name, class_names)
     if not dataset:
         raise ValueError(f"No images found in dataset/{split_name}")
 
@@ -55,6 +60,21 @@ def _build_optimizer(model: nn.Module, model_name: str) -> torch.optim.AdamW:
     )
 
 
+def _build_class_weights(targets: list[int], class_count: int) -> torch.Tensor:
+    if class_count <= 0:
+        raise ValueError("class_count must be greater than zero")
+    if not targets:
+        raise ValueError("Cannot calculate class weights without training samples")
+
+    counts = torch.bincount(
+        torch.tensor(targets, dtype=torch.long),
+        minlength=class_count,
+    )
+    if torch.any(counts == 0):
+        raise ValueError("Every configured class must have training samples")
+    return counts.sum() / (class_count * counts)
+
+
 def _run_epoch(
     model: nn.Module,
     loader: DataLoader,
@@ -62,6 +82,7 @@ def _run_epoch(
     device: torch.device,
     scaler: torch.amp.GradScaler,
     progress_description: str,
+    class_names: tuple[str, ...],
     optimizer: torch.optim.Optimizer | None = None,
     max_batches: int | None = None,
     amp_enabled: bool = False,
@@ -115,14 +136,16 @@ def _run_epoch(
         )
 
     if sample_count == 0:
-        raise ValueError("No batches were processed; check the dataset and --max-batches")
+        raise ValueError(
+            "No batches were processed; check the dataset and --max-batches"
+        )
     return {
         "loss": total_loss / sample_count,
         "accuracy": accuracy_score(targets, predictions),
         "f1_macro": f1_score(
             targets,
             predictions,
-            labels=list(range(len(CLASS_NAMES))),
+            labels=list(range(len(class_names))),
             average="macro",
             zero_division=0,
         ),
@@ -143,6 +166,7 @@ def train(
     max_batches: int | None = None,
     batch_size: int = BATCH_SIZE,
     pretrained: bool = True,
+    include_non_plastic: bool = False,
 ) -> Path:
     """Train a model and return the path to its best checkpoint."""
     if model_name not in MODEL_NAMES:
@@ -154,6 +178,7 @@ def train(
     if batch_size <= 0:
         raise ValueError("batch_size must be greater than zero")
 
+    class_names = OPEN_SET_CLASS_NAMES if include_non_plastic else CLASS_NAMES
     random.seed(SEED)
     torch.manual_seed(SEED)
     if torch.cuda.is_available():
@@ -166,13 +191,15 @@ def train(
     train_dataset = PlasticWasteImageFolder(
         root=str(DATASET_ROOT / "train"),
         transform=build_train_transform(),
+        class_names=class_names,
     )
     val_dataset = PlasticWasteImageFolder(
         root=str(DATASET_ROOT / "val"),
         transform=build_inference_transform(),
+        class_names=class_names,
     )
-    _validate_dataset(train_dataset, "train")
-    _validate_dataset(val_dataset, "val")
+    _validate_dataset(train_dataset, "train", class_names)
+    _validate_dataset(val_dataset, "val", class_names)
 
     generator = torch.Generator().manual_seed(SEED)
     train_loader = DataLoader(
@@ -191,18 +218,55 @@ def train(
         pin_memory=device.type == "cuda",
     )
 
-    model = build_model(model_name, pretrained=pretrained).to(device)
+    class_weights = (
+        _build_class_weights(train_dataset.targets, len(class_names)).to(device)
+        if include_non_plastic
+        else None
+    )
+    if class_weights is not None:
+        class_counts = torch.bincount(
+            torch.tensor(train_dataset.targets, dtype=torch.long),
+            minlength=len(class_names),
+        )
+        print(
+            "Class counts: "
+            + ", ".join(
+                f"{class_name}={count}"
+                for class_name, count in zip(
+                    class_names,
+                    class_counts.tolist(),
+                    strict=True,
+                )
+            ),
+            flush=True,
+        )
+        print(
+            "Class weights: "
+            + ", ".join(
+                f"{class_name}={weight:.4f}"
+                for class_name, weight in zip(
+                    class_names,
+                    class_weights.tolist(),
+                    strict=True,
+                )
+            ),
+            flush=True,
+        )
+
+    model = build_model(
+        model_name,
+        pretrained=pretrained,
+        num_classes=len(class_names),
+    ).to(device)
     trainable_parameter_count = sum(
-        parameter.numel()
-        for parameter in model.parameters()
-        if parameter.requires_grad
+        parameter.numel() for parameter in model.parameters() if parameter.requires_grad
     )
     print(
         f"Device: {device}; AMP: {amp_enabled}; "
         f"trainable parameters: {trainable_parameter_count}",
         flush=True,
     )
-    criterion = nn.CrossEntropyLoss()
+    criterion = nn.CrossEntropyLoss(weight=class_weights)
     optimizer = _build_optimizer(model, model_name)
     scaler = torch.amp.GradScaler("cuda", enabled=amp_enabled)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
@@ -214,13 +278,14 @@ def train(
     )
     checkpoint_dir = PROJECT_ROOT / "ml" / "models"
     checkpoint_dir.mkdir(parents=True, exist_ok=True)
-    checkpoint_path = checkpoint_dir / f"{model_name}_best.pth"
-    label_mapping_path = checkpoint_dir / f"{model_name}_classes.json"
+    artifact_name = f"{model_name}_open_set" if include_non_plastic else model_name
+    checkpoint_path = checkpoint_dir / f"{artifact_name}_best.pth"
+    label_mapping_path = checkpoint_dir / f"{artifact_name}_classes.json"
     history_path = (
         PROJECT_ROOT
         / "ml"
         / "experiments"
-        / f"{model_name}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+        / f"{artifact_name}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
     )
 
     history: list[dict[str, Any]] = []
@@ -233,6 +298,7 @@ def train(
             device,
             scaler,
             f"train {epoch}/{epochs}",
+            class_names,
             optimizer=optimizer,
             max_batches=max_batches,
             amp_enabled=amp_enabled,
@@ -244,6 +310,7 @@ def train(
             device,
             scaler,
             f"val   {epoch}/{epochs}",
+            class_names,
             max_batches=max_batches,
             amp_enabled=amp_enabled,
         )
@@ -283,8 +350,11 @@ def train(
                 {
                     "model_name": model_name,
                     "state_dict": model.state_dict(),
-                    "class_names": list(CLASS_NAMES),
-                    "class_to_idx": CLASS_TO_INDEX,
+                    "class_names": list(class_names),
+                    "class_to_idx": {
+                        class_name: index
+                        for index, class_name in enumerate(class_names)
+                    },
                     "pretrained": pretrained,
                     "epoch": epoch,
                     "val_f1_macro": val_metrics["f1_macro"],
@@ -294,13 +364,21 @@ def train(
             )
             _save_json(
                 label_mapping_path,
-                {"class_names": list(CLASS_NAMES), "class_to_idx": CLASS_TO_INDEX},
+                {
+                    "class_names": list(class_names),
+                    "class_to_idx": {
+                        class_name: index
+                        for index, class_name in enumerate(class_names)
+                    },
+                },
             )
 
     _save_json(
         history_path,
         {
             "model": model_name,
+            "artifact": artifact_name,
+            "class_names": list(class_names),
             "epochs": epochs,
             "max_batches": max_batches,
             "batch_size": batch_size,
@@ -338,6 +416,14 @@ def main() -> None:
         dest="pretrained",
         help="Skip ImageNet weights (useful for offline smoke tests)",
     )
+    parser.add_argument(
+        "--include-non-plastic",
+        action="store_true",
+        help=(
+            f"Train a separate five-class model including "
+            f"{NON_PLASTIC_CLASS_NAME}; requires its folder in train and val"
+        ),
+    )
     parser.set_defaults(pretrained=True)
     args = parser.parse_args()
     train(
@@ -346,6 +432,7 @@ def main() -> None:
         max_batches=args.max_batches,
         batch_size=args.batch_size,
         pretrained=args.pretrained,
+        include_non_plastic=args.include_non_plastic,
     )
 
 

@@ -3,17 +3,20 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../data/plastic_types.dart';
+import '../data/prediction_result.dart';
 import '../pages/camera_capture_page.dart';
 import '../pages/home_page.dart';
 import '../pages/learn_page.dart';
 import '../pages/result_page.dart';
 import '../pages/scan_page.dart';
+import '../services/prediction_api.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_navigation.dart';
 
 class PlasticScanApp extends StatelessWidget {
-  const PlasticScanApp({super.key});
+  const PlasticScanApp({this.api, super.key});
+
+  final PredictionApi? api;
 
   @override
   Widget build(BuildContext context) {
@@ -21,13 +24,15 @@ class PlasticScanApp extends StatelessWidget {
       title: 'Plastik Scan',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      home: const AppShell(),
+      home: AppShell(api: api),
     );
   }
 }
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key});
+  const AppShell({this.api, super.key});
+
+  final PredictionApi? api;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -35,10 +40,26 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   final ImagePicker _imagePicker = ImagePicker();
+  late final PredictionApi _api;
+  late final bool _ownsApi;
   int _selectedIndex = 0;
   Uint8List? _imageBytes;
-  bool _hasResult = false;
+  PredictionResult? _prediction;
   bool _isClassifying = false;
+  int _classificationRequestId = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownsApi = widget.api == null;
+    _api = widget.api ?? PredictionApi();
+  }
+
+  @override
+  void dispose() {
+    if (_ownsApi) _api.close();
+    super.dispose();
+  }
 
   Future<void> _pickImage(ImageSource source) async {
     if (!kIsWeb &&
@@ -62,7 +83,9 @@ class _AppShellState extends State<AppShell> {
 
       setState(() {
         _imageBytes = bytes;
-        _hasResult = false;
+        _prediction = null;
+        _isClassifying = false;
+        _classificationRequestId++;
         _selectedIndex = 1;
       });
     } on PlatformException {
@@ -85,26 +108,66 @@ class _AppShellState extends State<AppShell> {
 
     setState(() {
       _imageBytes = imageBytes;
-      _hasResult = false;
+      _prediction = null;
+      _isClassifying = false;
+      _classificationRequestId++;
       _selectedIndex = 1;
     });
   }
 
   Future<void> _classify() async {
-    if (_imageBytes == null) {
+    final imageBytes = _imageBytes;
+    if (imageBytes == null) {
       _showMessage('Pilih foto terlebih dahulu ya.');
       return;
     }
 
+    final requestId = ++_classificationRequestId;
     setState(() => _isClassifying = true);
-    await Future<void>.delayed(const Duration(milliseconds: 900));
-    if (!mounted) return;
+    try {
+      final prediction = await _api.classify(imageBytes);
+      if (!mounted || requestId != _classificationRequestId) return;
+      setState(() {
+        _isClassifying = false;
+        _prediction = prediction;
+        _selectedIndex = 2;
+      });
+    } on PredictionApiException catch (error) {
+      if (!mounted || requestId != _classificationRequestId) return;
+      setState(() => _isClassifying = false);
+      _showMessage(error.message);
+    } finally {
+      if (mounted && requestId == _classificationRequestId && _isClassifying) {
+        setState(() => _isClassifying = false);
+      }
+    }
+  }
 
+  void _clearImage() {
+    _classificationRequestId++;
     setState(() {
+      _imageBytes = null;
+      _prediction = null;
       _isClassifying = false;
-      _hasResult = true;
-      _selectedIndex = 2;
     });
+  }
+
+  void _startScan() {
+    _classificationRequestId++;
+    setState(() {
+      _prediction = null;
+      _isClassifying = false;
+      _selectedIndex = 1;
+    });
+  }
+
+  void _selectPage(int index) {
+    if (index == 1 && _selectedIndex != 1) {
+      _classificationRequestId++;
+      _prediction = null;
+      _isClassifying = false;
+    }
+    setState(() => _selectedIndex = index);
   }
 
   void _showMessage(String message) {
@@ -122,25 +185,18 @@ class _AppShellState extends State<AppShell> {
           onOpenCamera: _openCamera,
           onPickGallery: () => _pickImage(ImageSource.gallery),
           onClassify: _classify,
-          onClearImage: () => setState(() {
-            _imageBytes = null;
-            _hasResult = false;
-          }),
+          onClearImage: _clearImage,
         );
       case 2:
         return ResultPage(
-          hasResult: _hasResult,
+          prediction: _prediction,
           imageBytes: _imageBytes,
-          plasticType: PlasticTypes.pet,
-          onScanAgain: () => setState(() => _selectedIndex = 1),
+          onScanAgain: _startScan,
         );
       case 3:
         return const LearnPage();
       default:
-        return HomePage(
-          onStartScan: () => setState(() => _selectedIndex = 1),
-          onPickImage: _pickImage,
-        );
+        return HomePage(onStartScan: _startScan, onPickImage: _pickImage);
     }
   }
 
@@ -171,8 +227,7 @@ class _AppShellState extends State<AppShell> {
                   DesktopHeader(
                     title: desktopTitle,
                     selectedIndex: _selectedIndex,
-                    onSelected: (index) =>
-                        setState(() => _selectedIndex = index),
+                    onSelected: _selectPage,
                   ),
                   Expanded(
                     child: Center(
@@ -198,8 +253,7 @@ class _AppShellState extends State<AppShell> {
                 children: [
                   TabletNavigation(
                     selectedIndex: _selectedIndex,
-                    onSelected: (index) =>
-                        setState(() => _selectedIndex = index),
+                    onSelected: _selectPage,
                   ),
                   Expanded(
                     child: Center(
@@ -230,7 +284,7 @@ class _AppShellState extends State<AppShell> {
           ),
           bottomNavigationBar: MobileNavigation(
             selectedIndex: _selectedIndex,
-            onSelected: (index) => setState(() => _selectedIndex = index),
+            onSelected: _selectPage,
           ),
         );
       },

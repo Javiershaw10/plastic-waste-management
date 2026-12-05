@@ -31,14 +31,34 @@ def _png_bytes() -> bytes:
 
 def test_health_reports_loaded_model() -> None:
     with _client({"HDPE": 0.7, "PET": 0.2, "PP": 0.06, "PS": 0.04}) as client:
-        response = client.get("/health")
+        response = client.get(
+            "/health",
+            headers={"Origin": "http://localhost:5000"},
+        )
 
     assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://localhost:5000"
     assert response.json() == {
         "status": "ok",
         "model": "resnet50",
         "model_loaded": True,
     }
+
+
+def test_local_web_origin_can_preflight_multipart_prediction() -> None:
+    with _client({"HDPE": 0.7, "PET": 0.2, "PP": 0.06, "PS": 0.04}) as client:
+        response = client.options(
+            "/predict",
+            headers={
+                "Origin": "http://127.0.0.1:8765",
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type",
+            },
+        )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://127.0.0.1:8765"
+    assert "POST" in response.headers["access-control-allow-methods"]
 
 
 def test_predict_returns_class_when_confidence_and_margin_pass_thresholds() -> None:
@@ -54,6 +74,28 @@ def test_predict_returns_class_when_confidence_and_margin_pass_thresholds() -> N
     assert response.json()["predicted_class"] == "HDPE"
     assert response.json()["confidence"] == pytest.approx(0.7)
     assert response.json()["margin"] == pytest.approx(0.5)
+    assert response.json()["class_probabilities"] == probabilities
+
+
+def test_predict_returns_non_plastic_when_open_set_model_is_confident() -> None:
+    probabilities = {
+        "HDPE": 0.10,
+        "PET": 0.08,
+        "PP": 0.06,
+        "PS": 0.04,
+        "NON_PLASTIC": 0.72,
+    }
+    with _client(probabilities) as client:
+        response = client.post(
+            "/predict",
+            files={"file": ("sample.png", _png_bytes(), "image/png")},
+        )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "non_plastic"
+    assert response.json()["predicted_class"] is None
+    assert response.json()["confidence"] == pytest.approx(0.72)
+    assert response.json()["margin"] == pytest.approx(0.62)
     assert response.json()["class_probabilities"] == probabilities
 
 

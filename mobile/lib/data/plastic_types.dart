@@ -25,12 +25,14 @@ class PlasticType {
 }
 
 class PlasticTypes {
-  static const all = <PlasticType>[
-    pet,
-    hdpe,
-    pp,
-    ps,
-  ];
+  static const all = <PlasticType>[pet, hdpe, pp, ps];
+
+  static PlasticType? byCode(String code) {
+    for (final type in all) {
+      if (type.code == code) return type;
+    }
+    return null;
+  }
 
   static const pet = PlasticType(
     code: 'PET',
