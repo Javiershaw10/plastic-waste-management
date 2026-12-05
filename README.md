@@ -23,6 +23,8 @@ PRD.md                   Kebutuhan produk
 
 Dataset diatur dalam empat kelas (HDPE, PET, PP, dan PS). Test set dibuat dengan pemilihan stratified berbasis grup sumber agar hasil augmentasi dari gambar sumber yang sama tidak tersebar antara test dan train/val.
 
+dataset = https://www.kaggle.com/datasets/aliefrahmanhakim/type-of-plastic-waste-dataset
+
 ## Persiapan lingkungan
 
 ### Backend
