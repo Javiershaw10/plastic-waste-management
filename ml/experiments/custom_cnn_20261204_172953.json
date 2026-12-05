@@ -1,0 +1,19 @@
+{
+  "model": "custom_cnn",
+  "epochs": 1,
+  "max_batches": 2,
+  "batch_size": 2,
+  "device": "cpu",
+  "best_val_accuracy": 0.0,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 1.2987081408500671,
+      "train_accuracy": 0.0,
+      "train_samples": 4,
+      "val_loss": 1.3753652572631836,
+      "val_accuracy": 0.0,
+      "val_samples": 4
+    }
+  ]
+}

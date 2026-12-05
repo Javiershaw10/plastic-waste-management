@@ -1,0 +1,20 @@
+{
+  "model": "resnet50",
+  "epochs": 1,
+  "max_batches": 2,
+  "batch_size": 2,
+  "pretrained": false,
+  "device": "cpu",
+  "best_val_accuracy": 0.75,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 1.611424446105957,
+      "train_accuracy": 0.25,
+      "train_samples": 4,
+      "val_loss": 1.3427699208259583,
+      "val_accuracy": 0.75,
+      "val_samples": 4
+    }
+  ]
+}

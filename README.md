@@ -60,6 +60,28 @@ python -m plastic_waste_ml.verify_dataloader
 
 Konfigurasi kelas, ukuran input, dan normalisasi bersama berada di `ml/src/plastic_waste_ml/config.py`. Transformasi validasi/inferensi deterministik dan augmentasi training berada di `preprocessing.py`.
 
+Training mendukung tiga arsitektur (`custom_cnn`, `resnet50`, dan `mobilenet_v2`). Contoh training penuh:
+
+```powershell
+python -m plastic_waste_ml.train --model resnet50 --epochs 10
+```
+
+Progress bar terminal menampilkan batch, kecepatan, ETA, running loss, dan accuracy untuk train serta validasi. CUDA dipilih otomatis dan memakai mixed precision; pada CPU AMP dinonaktifkan. ResNet50 dan MobileNetV2 membekukan feature extractor, sementara Custom CNN tetap dilatih penuh. Batch size default 64 dan DataLoader menggunakan `num_workers=0`.
+
+Untuk dry-run cepat, batasi batch train dan validasi per epoch. Untuk smoke test offline tanpa mengunduh bobot ImageNet, gunakan `--no-pretrained` (training normal menggunakan bobot pretrained secara default):
+
+```powershell
+python -m plastic_waste_ml.train --model resnet50 --epochs 1 --max-batches 5 --no-pretrained
+```
+
+Checkpoint terbaik dan pemetaan label disimpan di `ml/models/`, sedangkan riwayat setiap run disimpan di `ml/experiments/`. Evaluasi semua checkpoint pada seluruh `dataset/test` dan hasilkan confusion matrix serta tabel perbandingan:
+
+```powershell
+python -m plastic_waste_ml.evaluate
+```
+
+Evaluasi juga menyediakan `--max-batches` untuk dry-run. Hasilnya disimpan di `ml/reports/`; evaluasi penuh tidak membatasi jumlah batch.
+
 ### Aplikasi Android
 
 Memerlukan Flutter SDK dan Android toolchain:
@@ -69,4 +91,4 @@ cd mobile
 flutter pub get
 ```
 
-Tahap ini menyiapkan data dan preprocessing. Model belum dilatih; endpoint backend dan fitur aplikasi belum diimplementasikan.
+Model dapat dilatih dan dievaluasi melalui skrip di `plastic_waste_ml`; endpoint backend dan fitur aplikasi belum diimplementasikan.

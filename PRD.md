@@ -161,25 +161,19 @@ tersedia pada aplikasi.
                     Ulang             informasi umum       
                                       mengenai daur ulang  
                                       jenis plastik        
-                                      tersebut             
+                                      tersebut              
 
-  FR-09             Confidence Score  Menampilkan skor     Opsional
-                                      keyakinan model      
-                                      sebagai informasi    
-                                      tambahan dengan      
-                                      penjelasan sederhana 
-
-  FR-10             Klasifikasi Ulang Memungkinkan         Wajib
+  FR-09             Klasifikasi Ulang Memungkinkan         Wajib
                                       pengguna             
                                       mengklasifikasikan   
                                       gambar lainnya       
 
-  FR-11             Loading dan Error Menampilkan          Wajib
+  FR-10             Loading dan Error Menampilkan          Wajib
                     State             indikator proses dan 
                                       pesan jika terjadi   
                                       kesalahan            
 
-  FR-12             About             Menampilkan tujuan   Opsional
+  FR-11             About             Menampilkan tujuan   Opsional
                                       aplikasi dan         
                                       penjelasan singkat   
                                       mengenai             
@@ -194,11 +188,9 @@ Hasil klasifikasi minimal menampilkan:
 -   Nama lengkap jenis plastik.
 -   Deskripsi dan karakteristik.
 -   Informasi umum mengenai daur ulang.
+-   Jika skor keyakinan tertinggi model berada di bawah ambang batas (*confidence threshold*, misalnya < 0.55) atau selisih skor dua kelas teratas terlalu kecil (< 0.15), sistem mengembalikan status bahwa objek tidak dikenali sebagai sampah plastik (HDPE, PET, PP, atau PS) dan menyarankan pengguna mengambil foto ulang.
 
-Confidence score bukan keharusan untuk ditampilkan kepada pengguna.
-Namun, skor prediksi tetap dapat disediakan oleh backend untuk kebutuhan
-evaluasi dan analisis model. Jika ditampilkan, harus dijelaskan bahwa
-skor tersebut bukan jaminan prediksi benar.
+
 
 ## 7. Non-Functional Requirements
 
@@ -222,7 +214,9 @@ skor tersebut bukan jaminan prediksi benar.
 
   NFR-04                  Compatibility           Aplikasi dikembangkan
                                                   untuk perangkat
-                                                  Android.
+                                                  Android dan bisa dipakai
+                                                  di website/dekstop secara 
+                                                  responsive
 
   NFR-05                  Maintainability         Kode dipisahkan
                                                   berdasarkan fungsi,

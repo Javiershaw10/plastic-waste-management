@@ -1,7 +1,6 @@
 """Load every supported image from train, val, and test to verify the dataset."""
 
 from torch.utils.data import DataLoader
-from torchvision.datasets import ImageFolder
 
 from PIL import Image
 
@@ -10,6 +9,7 @@ from plastic_waste_ml.config import (
     DATASET_ROOT,
     IMAGE_SIZE,
 )
+from plastic_waste_ml.datasets import PlasticWasteImageFolder, validate_class_mapping
 from plastic_waste_ml.preprocessing import (
     build_inference_transform,
     build_train_transform,
@@ -23,12 +23,8 @@ def _keep_pil_batch(
 
 
 def verify_split(split_name: str) -> int:
-    dataset = ImageFolder(root=str(DATASET_ROOT / split_name))
-    if dataset.class_to_idx != CLASS_TO_INDEX:
-        raise ValueError(
-            f"{split_name} class mapping {dataset.class_to_idx} "
-            f"does not match configured mapping {CLASS_TO_INDEX}"
-        )
+    dataset = PlasticWasteImageFolder(root=str(DATASET_ROOT / split_name))
+    validate_class_mapping(dataset, split_name)
     if not dataset:
         raise ValueError(f"No supported images found in dataset/{split_name}")
 
