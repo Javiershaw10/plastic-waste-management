@@ -85,7 +85,8 @@ Warna per jenis plastik (latar kartu / warna ikon):
 Navigasi menyesuaikan ukuran layar.
 
 - **Mobile (≤ 600 px):** Floating bottom navigation dengan empat tab: Home, Scan, Result, Learn.
-- **Tablet dan Desktop (> 600 px):** Menggunakan navigasi horizontal atau sidebar agar lebih sesuai dengan layar lebar.
+- **Tablet (601–1024 px):** Navigasi horizontal di bagian atas halaman.
+- **Desktop (> 1024 px):** Navigasi horizontal di header, di samping identitas aplikasi.
 - Tab Scan tetap menjadi navigasi utama dengan tampilan yang lebih menonjol.
 - Tab aktif menggunakan warna leaf, sedangkan tab tidak aktif menggunakan muted.
 - Perpindahan halaman menggunakan transisi fade 200 ms.
@@ -93,7 +94,7 @@ Navigasi menyesuaikan ukuran layar.
 ## 6. Page Layout
 **Home** — "Halo! 👋" + H1 "Yuk kenali sampah plastikmu" → hero card hijau (teks "Foto sampah plastik, kami bantu kenali jenisnya", maskot, tombol "Mulai Scan", "Pilih dari Galeri") → "Jenis yang bisa dikenali" grid 2×2 (PET/HDPE/PP/PS) → tips card → catatan "Tanpa login. Gambar tidak disimpan."
 
-**Scan** — judul "Scan Plastik" → frame pratinjau besar (radius 32) dengan sudut putus-putus hijau → "Sudah pas? Pastikan objek terlihat jelas" → dua pill "Kamera" & "Galeri" → tombol utama "Klasifikasikan ✨" → link "Ganti gambar". Kosong: ilustrasi + "Belum ada gambar".
+**Scan** — judul "Scan Plastik" → frame pratinjau besar (radius 32) dengan sudut putus-putus hijau → "Sudah pas? Pastikan objek terlihat jelas" → dua pill "Kamera" & "Galeri" → tombol utama "Klasifikasikan ✨" → tips foto dalam tiga kartu berikon: cahaya terang, satu objek, dan tidak buram → link "Ganti gambar". Kosong: ilustrasi + "Belum ada gambar".
 
 **Result** — kartu perayaan: thumbnail + maskot, "Ini kemungkinan besar..." + badge besar "PET ♳" + nama lengkap → pill "Keyakinan model 92%" + "Ini prediksi, bukan jaminan pasti benar" → kartu "Apa itu PET?" → kartu "Karakteristik" (chip) → kartu "Daur Ulang ♻️" + "Aturan bisa berbeda di tiap daerah" → tombol "Scan Lagi". Belum ada hasil: ajakan ke Scan.
 
@@ -120,8 +121,8 @@ Aplikasi harus memiliki layout responsif untuk smartphone, tablet, dan desktop. 
 
 ### Breakpoints
 - **Mobile (≤ 600 px):** Layout satu kolom, konten vertikal, bottom navigation.
-- **Tablet (601–1024 px):** Konten lebih luas, dapat menggunakan dua kolom, dan navigasi menyesuaikan ukuran layar.
-- **Desktop (> 1024 px):** Layout desktop dengan area konten yang lebih luas, navigasi sidebar atau horizontal, dan susunan elemen yang fleksibel.
+- **Tablet (601–1024 px):** Konten lebih luas, dapat menggunakan dua kolom, navigasi horizontal di bagian atas.
+- **Desktop (> 1024 px):** Area konten yang lebih luas, navigasi horizontal pada header, dan susunan elemen yang fleksibel.
 
 ### Layout Rules
 - Background mint tetap digunakan di seluruh ukuran layar.
