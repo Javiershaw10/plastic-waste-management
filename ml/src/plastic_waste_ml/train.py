@@ -160,6 +160,34 @@ def _save_json(path: Path, payload: dict[str, Any]) -> None:
         file.write("\n")
 
 
+def _load_resume_checkpoint(
+    path: Path,
+    model_name: str,
+    class_names: tuple[str, ...],
+) -> dict[str, Any]:
+    if not path.is_file():
+        raise FileNotFoundError(f"Resume checkpoint not found: {path}")
+    checkpoint = torch.load(path, map_location="cpu", weights_only=True)
+    if not isinstance(checkpoint, dict):
+        raise ValueError(f"Checkpoint {path} must contain a mapping")
+    if checkpoint.get("model_name") != model_name:
+        raise ValueError(f"Checkpoint {path} does not contain model {model_name}")
+    class_to_idx = {class_name: index for index, class_name in enumerate(class_names)}
+    if checkpoint.get("class_names") != list(class_names):
+        raise ValueError(f"Checkpoint {path} has an unexpected class order")
+    if checkpoint.get("class_to_idx") != class_to_idx:
+        raise ValueError(f"Checkpoint {path} has an unexpected label mapping")
+    if not isinstance(checkpoint.get("epoch"), int) or checkpoint["epoch"] < 1:
+        raise ValueError(f"Checkpoint {path} has an invalid epoch")
+    if not isinstance(checkpoint.get("state_dict"), dict):
+        raise ValueError(f"Checkpoint {path} does not contain model weights")
+    if not isinstance(checkpoint.get("val_f1_macro"), (int, float)):
+        raise ValueError(f"Checkpoint {path} does not contain validation F1")
+    if not isinstance(checkpoint.get("val_accuracy"), (int, float)):
+        raise ValueError(f"Checkpoint {path} does not contain validation accuracy")
+    return checkpoint
+
+
 def train(
     model_name: str,
     epochs: int,
@@ -167,6 +195,7 @@ def train(
     batch_size: int = BATCH_SIZE,
     pretrained: bool = True,
     include_non_plastic: bool = False,
+    resume: bool = False,
 ) -> Path:
     """Train a model and return the path to its best checkpoint."""
     if model_name not in MODEL_NAMES:
@@ -290,7 +319,33 @@ def train(
 
     history: list[dict[str, Any]] = []
     best_validation_metrics = (-1.0, -1.0)
-    for epoch in range(1, epochs + 1):
+    start_epoch = 1
+    if resume:
+        checkpoint = _load_resume_checkpoint(
+            checkpoint_path,
+            model_name,
+            class_names,
+        )
+        model.load_state_dict(checkpoint["state_dict"])
+        completed_epoch = checkpoint["epoch"]
+        if completed_epoch >= epochs:
+            raise ValueError(
+                f"Checkpoint is already at epoch {completed_epoch}; "
+                f"--epochs must be greater than {completed_epoch} to resume"
+            )
+        start_epoch = completed_epoch + 1
+        best_validation_metrics = (
+            float(checkpoint["val_f1_macro"]),
+            float(checkpoint["val_accuracy"]),
+        )
+        print(
+            f"Loaded best checkpoint from epoch {completed_epoch}; "
+            f"continuing at epoch {start_epoch}/{epochs}. "
+            "Optimizer state will be reinitialized.",
+            flush=True,
+        )
+
+    for epoch in range(start_epoch, epochs + 1):
         train_metrics = _run_epoch(
             model,
             train_loader,
@@ -386,6 +441,7 @@ def train(
             "device": str(device),
             "best_val_f1_macro": best_validation_metrics[0],
             "best_val_accuracy": best_validation_metrics[1],
+            "resumed_from_epoch": start_epoch - 1 if resume else None,
             "history": history,
         },
     )
@@ -424,6 +480,14 @@ def main() -> None:
             f"{NON_PLASTIC_CLASS_NAME}; requires its folder in train and val"
         ),
     )
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help=(
+            "Continue from the best saved checkpoint; --epochs is the total target "
+            "and optimizer state is reinitialized"
+        ),
+    )
     parser.set_defaults(pretrained=True)
     args = parser.parse_args()
     train(
@@ -433,6 +497,7 @@ def main() -> None:
         batch_size=args.batch_size,
         pretrained=args.pretrained,
         include_non_plastic=args.include_non_plastic,
+        resume=args.resume,
     )
 
 

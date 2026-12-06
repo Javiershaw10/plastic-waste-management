@@ -1,0 +1,45 @@
+{
+  "model": "resnet50",
+  "artifact": "resnet50_open_set",
+  "class_names": [
+    "HDPE",
+    "PET",
+    "PP",
+    "PS",
+    "NON_PLASTIC"
+  ],
+  "epochs": 10,
+  "max_batches": null,
+  "batch_size": 64,
+  "pretrained": true,
+  "device": "cpu",
+  "best_val_f1_macro": 0.960056414108486,
+  "best_val_accuracy": 0.9723882134762003,
+  "resumed_from_epoch": 8,
+  "history": [
+    {
+      "epoch": 9,
+      "train_loss": 0.16671076389734393,
+      "train_accuracy": 0.9755433359518199,
+      "train_f1_macro": 0.9635329148596066,
+      "train_samples": 19095,
+      "val_loss": 0.1317930873118797,
+      "val_accuracy": 0.9699155161755615,
+      "val_f1_macro": 0.9566411591575784,
+      "val_samples": 4853,
+      "learning_rate": 0.0001
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.1481338989172003,
+      "train_accuracy": 0.9775333857030636,
+      "train_f1_macro": 0.966177281841679,
+      "train_samples": 19095,
+      "val_loss": 0.12008237601088023,
+      "val_accuracy": 0.9723882134762003,
+      "val_f1_macro": 0.960056414108486,
+      "val_samples": 4853,
+      "learning_rate": 0.0001
+    }
+  ]
+}

@@ -103,6 +103,14 @@ python -m plastic_waste_ml.train --model resnet50 --include-non-plastic --epochs
 python -m plastic_waste_ml.evaluate --model resnet50 --include-non-plastic
 ```
 
+Jika training terhenti, lanjutkan dari bobot checkpoint terbaik yang tersimpan dengan `--resume`. Nilai `--epochs` tetap merupakan jumlah epoch total; misalnya checkpoint epoch 8 dengan `--epochs 10` akan melanjutkan dari epoch 9. Opsi ini memuat bobot model, tetapi optimizer dan scheduler dimulai ulang karena statusnya tidak disimpan:
+
+```powershell
+python -m plastic_waste_ml.train --model resnet50 --include-non-plastic --epochs 10 --resume
+```
+
+Jalankan perintah langsung tersebut dari root proyek; skrip `ml\run_open_set_training.ps1` memang menolak checkpoint yang sudah ada agar tidak tertimpa tanpa sengaja.
+
 Training open-set memberi bobot loss berbanding terbalik dengan jumlah gambar per kelas agar kelas NON_PLASTIC yang lebih besar tidak mendominasi. Evaluasi test tetap diperlukan untuk memeriksa precision dan recall tiap kelas.
 Evaluasi open-set menulis metrik precision/recall/F1 per kelas ke `ml/reports/open_set/`.
 
