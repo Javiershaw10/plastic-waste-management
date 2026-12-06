@@ -122,7 +122,7 @@ Backend menggunakan checkpoint open-set `ml/models/resnet50_open_set_best.pth` s
 
 Repository ini menyiapkan satu proyek Vercel: Flutter Web dibangun sebagai situs statis dan FastAPI dijalankan sebagai Python Function. Root proyek Vercel harus tetap di root repository. Saat mengimpor repository di Vercel, pilih branch produksi yang diinginkan; `vercel.json` menjalankan `scripts/vercel-build.sh`, yang membangun `mobile/build/web` dan memakai domain deployment Vercel sebagai URL API.
 
-Checkpoint open-set dilacak dengan Git LFS. Setelah Git LFS terpasang, commit file konfigurasi dan artefak model berikut bersama perubahan deployment:
+Checkpoint open-set dilacak dengan Git LFS. Build Vercel memerlukan environment variable `GITHUB_TOKEN` berisi fine-grained GitHub token dengan akses **Contents: Read-only** ke repository agar dapat mengambil bobot LFS. Tambahkan token hanya di Vercel Project Settings → Environment Variables; jangan commit atau membagikannya. Setelah Git LFS terpasang, commit file konfigurasi dan artefak model berikut bersama perubahan deployment:
 
 ```powershell
 git add .gitattributes .gitignore .python-version pyproject.toml requirements.txt vercel.json api scripts README.md

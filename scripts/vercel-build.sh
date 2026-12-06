@@ -5,7 +5,21 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MODEL_PATH="$ROOT_DIR/ml/models/resnet50_open_set_best.pth"
 MAPPING_PATH="$ROOT_DIR/ml/models/resnet50_open_set_classes.json"
 
-if git lfs version >/dev/null 2>&1; then
+MODEL_SIZE=0
+if [ -f "$MODEL_PATH" ]; then
+  MODEL_SIZE="$(wc -c < "$MODEL_PATH")"
+fi
+
+if [ "$MODEL_SIZE" -lt 10000000 ]; then
+  if ! git lfs version >/dev/null 2>&1; then
+    echo "Git LFS is required to fetch the open-set model." >&2
+    exit 1
+  fi
+  if [ -z "${GITHUB_TOKEN:-}" ]; then
+    echo "Set GITHUB_TOKEN in Vercel to a read-only GitHub token for this repository." >&2
+    exit 1
+  fi
+
   if [ -n "${VERCEL_GIT_REPO_OWNER:-}" ] && [ -n "${VERCEL_GIT_REPO_SLUG:-}" ]; then
     REPOSITORY_URL="https://github.com/${VERCEL_GIT_REPO_OWNER}/${VERCEL_GIT_REPO_SLUG}.git"
     git -C "$ROOT_DIR" config remote.origin.url "$REPOSITORY_URL"
@@ -13,11 +27,27 @@ if git lfs version >/dev/null 2>&1; then
     REPOSITORY_URL="$(git -C "$ROOT_DIR" remote get-url origin 2>/dev/null || true)"
   fi
 
-  if [ -n "$REPOSITORY_URL" ]; then
-    git -C "$ROOT_DIR" config lfs.url "${REPOSITORY_URL%/}/info/lfs"
-    git -C "$ROOT_DIR" lfs pull \
-      --include="ml/models/resnet50_open_set_best.pth"
+  if [ -z "$REPOSITORY_URL" ]; then
+    echo "Unable to determine the GitHub repository URL for Git LFS." >&2
+    exit 1
   fi
+
+  git -C "$ROOT_DIR" config lfs.url "${REPOSITORY_URL%/}/info/lfs"
+  ASKPASS_PATH="$(mktemp)"
+  cat > "$ASKPASS_PATH" <<'EOF'
+#!/bin/sh
+case "$1" in
+  *Username*) printf '%s\n' 'x-access-token' ;;
+  *Password*) printf '%s\n' "$GITHUB_TOKEN" ;;
+  *) exit 1 ;;
+esac
+EOF
+  chmod 700 "$ASKPASS_PATH"
+  export GIT_ASKPASS="$ASKPASS_PATH"
+  export GIT_TERMINAL_PROMPT=0
+  trap 'rm -f "$ASKPASS_PATH"' EXIT
+  git -C "$ROOT_DIR" lfs pull \
+    --include="ml/models/resnet50_open_set_best.pth"
 fi
 
 if [ ! -f "$MODEL_PATH" ] || [ "$(wc -c < "$MODEL_PATH")" -lt 10000000 ]; then
