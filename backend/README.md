@@ -20,12 +20,12 @@ Server berjalan di port `8000`. Endpoint dokumentasi tersedia di
 `http://127.0.0.1:8000/docs`. Binding ke `0.0.0.0` diperlukan agar Android
 emulator atau perangkat di LAN dapat menjangkau server.
 
-Checkpoint dibaca langsung dari
-`..\ml\models\resnet50_best.pth`, dengan urutan kelas yang diverifikasi dari
-checkpoint dan `resnet50_classes.json`. Jalankan Uvicorn dari folder
-`backend/` seperti contoh di atas. Model dimuat satu kali saat aplikasi mulai.
-Jika file model atau metadata tidak ditemukan/tidak cocok, aplikasi gagal
-memulai dengan error yang jelas.
+Secara default, checkpoint open-set dibaca dari
+`..\ml\models\resnet50_open_set_best.pth`, dengan urutan kelas yang diverifikasi
+dari checkpoint dan `resnet50_open_set_classes.json`. Jalankan Uvicorn dari
+folder `backend/` seperti contoh di atas. Model dimuat satu kali saat aplikasi
+mulai. Jika file model atau metadata tidak ditemukan/tidak cocok, aplikasi
+gagal memulai dengan error yang jelas.
 
 ## Endpoint
 
@@ -46,17 +46,16 @@ confidence tertinggi di bawah `0.55` atau selisih dua skor tertinggi di bawah
 melewati ambang tersebut, respons berstatus `non_plastic`; jika tidak, respons
 berstatus `recognized` atau `unknown`.
 
-Model empat kelas tetap menjadi default. Setelah melatih dan mengevaluasi
-checkpoint lima kelas sesuai petunjuk root `README.md`, aktifkan dengan memilih
-artefaknya sebelum menjalankan Uvicorn:
+Model open-set lima kelas digunakan secara default. Untuk kembali memakai
+checkpoint empat kelas, pilih artefaknya sebelum menjalankan Uvicorn:
 
 ```powershell
-$env:RESNET50_MODEL_ARTIFACT = "resnet50_open_set"
+$env:RESNET50_MODEL_ARTIFACT = "resnet50"
 python -m uvicorn app.main:app --reload --host 0.0.0.0
 ```
 
-Hapus variabel tersebut atau set ke `resnet50` untuk kembali memakai checkpoint
-empat kelas. Jangan aktifkan model open-set sebelum checkpoint dan
+Hapus variabel tersebut atau set ke `resnet50_open_set` untuk memakai checkpoint
+open-set. Pastikan checkpoint open-set dan file
 `resnet50_open_set_classes.json` tersedia.
 
 Untuk origin web non-localhost saat deployment, atur `CORS_ALLOWED_ORIGINS`

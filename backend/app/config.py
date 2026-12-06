@@ -12,7 +12,10 @@ OPEN_SET_CLASS_TO_INDEX = {
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 MODEL_DIRECTORY = PROJECT_ROOT / "ml" / "models"
-MODEL_ARTIFACT_NAME = os.environ.get("RESNET50_MODEL_ARTIFACT", "resnet50")
+MODEL_ARTIFACT_NAME = os.environ.get(
+    "RESNET50_MODEL_ARTIFACT",
+    "resnet50_open_set",
+)
 if MODEL_ARTIFACT_NAME not in {"resnet50", "resnet50_open_set"}:
     raise ValueError(
         "RESNET50_MODEL_ARTIFACT must be 'resnet50' or 'resnet50_open_set'."

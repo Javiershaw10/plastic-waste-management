@@ -116,7 +116,7 @@ Evaluasi open-set menulis metrik precision/recall/F1 per kelas ke `ml/reports/op
 
 Pada komputer Windows dengan PyTorch/CUDA yang sesuai, jalankan `.\ml\run_open_set_training.ps1` dari PowerShell root proyek. Skrip memeriksa GPU dan folder dataset, memvalidasi gambar, lalu menjalankan training serta evaluasi. Untuk komputer tanpa GPU, training CPU dapat berlangsung sangat lama.
 
-Aktifkan checkpoint setelah evaluasi test menunjukkan hasil memadai dengan mengatur `RESNET50_MODEL_ARTIFACT=resnet50_open_set` sebelum menjalankan backend. Tanpa variabel tersebut, backend tetap memakai checkpoint empat kelas lama.
+Backend menggunakan checkpoint open-set `ml/models/resnet50_open_set_best.pth` secara default setelah dievaluasi. Untuk kembali menggunakan checkpoint empat kelas, atur `RESNET50_MODEL_ARTIFACT=resnet50` sebelum menjalankan backend.
 
 ### Aplikasi Android
 
