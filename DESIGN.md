@@ -1,156 +1,189 @@
 # DESIGN.md — Plastik Scan (Flutter)
 
-Acuan visual untuk folder `mobile/`. Layar referensi: **Home** (gaya ini berlaku untuk semua halaman). File mockup HTML (Home, Scan, Result, Learn) ada di `mobile/design/` sebagai gambar acuan, **bukan kode untuk disalin**.
+Acuan visual untuk aplikasi Plastik Scan. **Layar acuan utama: tampilan desktop gaya "Green doodle"** (Home, Scan, Result, Learn). Mockup HTML di `mobile/design/` hanya gambar acuan, **bukan kode untuk disalin**.
+
+Bagian mobile sengaja dibuat ringkas (lihat §9). Sesuaikan sendiri dengan tetap memakai token, komponen, dan aturan konten di dokumen ini.
+
+---
 
 ## 1. Design Direction
-Playful, modern, friendly. Bentuk membulat besar, kartu lembut, maskot botol plastik tersenyum, aksen "sparkle" kecil. Bahasa: Indonesia, santai ("Yuk", "ya!").
+- **Playful, friendly, modern** dengan nuansa buku cerita bergambar.
+- Bentuk membulat besar, kartu lembut, bayangan halus.
+- **Maskot: Pliko**, botol plastik hijau tersenyum, muncul dalam beberapa pose (melambai, bersorak, menunjuk, memegang lup).
+- **Doodle dekoratif**: blob hijau organik, daun, sparkle, simbol daur ulang, jalur titik-titik. Dipakai untuk mengisi ruang kosong di layar lebar.
+- Bahasa Indonesia santai ("Yuk", "ya!", "kenalan sama").
+- Tidak ada layout yang terasa polos atau kosong, terutama di desktop.
 
-## 2. Color Palette
+## 2. Aturan Wajib (keputusan yang sudah disepakati)
+1. **Logo tidak bersebelahan dengan judul halaman.** Logo berdiri sendiri di atas sidebar; judul halaman (mis. "Scan Plastik") ada di area konten sebagai heading tersendiri.
+2. **Kartu dan kotak selalu tegak**, tidak pernah dimiringkan/dirotasi. (Doodle kecil boleh miring, kartu tidak.)
+3. **Tanpa emoji di halaman Scan.** Gunakan ikon garis sederhana.
+4. **Jangan menyebut AI, deep learning, atau "model menganalisis foto"** di teks yang dilihat pengguna. Tidak ada bagian "Bagaimana aplikasi ini bekerja?". Ganti dengan langkah pemakaian sederhana ("Cara pakai").
+5. Simbol jenis plastik **sama di semua halaman**: angka kode besar dalam bingkai berwarna (lihat §3.2).
+6. Ruang kosong di layar lebar diisi warna, ilustrasi, atau konten yang berguna.
+
+## 3. Color Palette
+
+### 3.1 Warna utama
 | Token | Hex | Pemakaian |
 |---|---|---|
-| leaf | `#2F9E4F` | Primary, hero card, tombol Scan tengah, tab aktif |
-| leafDark | `#1F6E37` | Bayangan tombol, teks hijau tua |
-| mint | `#E6F6EA` | Background semua halaman |
-| lime | `#D4F06A` | Tombol utama (CTA), aksen, border tips |
-| cream | `#FFFAF0` | Kartu, bottom nav, teks di atas hijau |
-| ink | `#173A24` | Teks utama |
-| muted | `#5D7A66` | Teks sekunder, tab tidak aktif |
+| `leaf` | `#2F9E4F` | Primary, hero card, tab aktif, ikon aksen |
+| `leafDark` | `#1F6E37` | Bayangan tombol, teks hijau tua |
+| `mint` | `#E6F6EA` | Background semua halaman |
+| `blob` | `#C9EBD2` | Blob dekoratif di background |
+| `lime` | `#D4F06A` | Tombol utama (CTA), chip, aksen, border tips |
+| `cream` | `#FFFAF0` | Kartu, sidebar, teks di atas hijau |
+| `border` | `#D6ECDB` | Border kartu dan sidebar |
+| `ink` | `#173A24` | Teks utama |
+| `muted` | `#5D7A66` | Teks sekunder, tab tidak aktif |
 
-Warna per jenis plastik (latar kartu / warna ikon):
-| Jenis | Kode | Latar | Ikon |
+Background halaman: `mint` + tekstur titik halus (`leaf` opacity ±12%, jarak ±22 px) + 2–3 blob `blob` organik di tepi layar.
+
+### 3.2 Warna per jenis plastik
+| Jenis | Kode | Latar kartu | Warna aksen (angka, bingkai, nama lengkap) |
 |---|---|---|---|
-| PET | ♳ 1 | `#DFF0FF` | `#2B7BC0` |
-| HDPE | ♴ 2 | `#FFF1C9` | `#C58A00` |
-| PP | ♷ 5 | `#FFE1DC` | `#D0533F` |
-| PS | ♸ 6 | `#ECE3FF` | `#7552C4` |
+| PET | 1 | `#DFF0FF` | `#2B7BC0` |
+| HDPE | 2 | `#FFF1C9` | `#C58A00` |
+| PP | 5 | `#FFE1DC` | `#D0533F` |
+| PS | 6 | `#ECE3FF` | `#7552C4` |
 
-## 3. Typography (package `google_fonts`)
-- Display/judul: **Baloo 2** (700–800)
+**Simbol jenis plastik:** angka kode besar (Baloo 2, 800) di dalam bingkai rounded-square berwarna aksen (border 2.5 px, background cream). **Bukan** segitiga panah dan **bukan** glyph ♳ ♴ ♷ ♸ agar tampil konsisten di semua platform.
+
+## 4. Typography (package `google_fonts`)
+- Display/judul: **Baloo 2** (600–800)
 - Body: **Nunito** (500–800)
 
-| Gaya | Font | Size / line height | Weight |
+| Gaya | Font | Size / line height (desktop) | Weight |
 |---|---|---|---|
-| H1 halaman | Baloo 2 | 30 / 34 | 800 |
-| Judul kartu hero | Baloo 2 | 22 / 26 | 700 |
-| Judul section | Baloo 2 | 19 | 700 |
-| Label tombol utama | Baloo 2 | 20 | 800 |
-| Body | Nunito | 15 | 600 |
+| H1 halaman | Baloo 2 | 40 / 44 | 800 |
+| Judul banner/hero | Baloo 2 | 34 / 38 | 800 |
+| Judul section | Baloo 2 | 24 | 700 |
+| Judul kartu | Baloo 2 | 22 / 26 | 800 |
+| Badge hasil (mis. "PET") | Baloo 2 | 56 | 800 |
+| Label tombol utama | Baloo 2 | 18 | 800 |
+| Body | Nunito | 15 / 22 | 600 |
 | Caption | Nunito | 13 | 700 |
-| Label tab | Nunito | 12 | 700 |
+| Label navigasi | Nunito | 15 | 700 |
 
+Satu kata kunci di judul besar boleh diberi warna `leaf` atau highlight `lime` (mis. "**4 jenis plastik**").
 
-## 4. Components
-### General Style
-- **Radius:** Hero card 32, kartu 22, tombol 20, bottom navigation pill penuh (999).
-- Gunakan bentuk membulat, bayangan lembut, dan spacing yang konsisten.
-- Semua komponen harus menyesuaikan ukuran layar tanpa merusak proporsi desain.
+## 5. Components
 
-### Buttons
-- **Primary button:** Tinggi dasar 58 px, background lime, teks ink, bayangan solid `0 4 0 leafDark` (efek tombol mainan). Saat ditekan, bayangan hilang dan tombol turun 4 px.
-- **Secondary button:** Tinggi dasar 48 px, outline 2 px cream 40% (di atas hijau) atau outline leaf (di atas mint).
-- Pada desktop, tombol dapat menyesuaikan lebar konten dan memiliki hover state.
-- Ukuran tombol tetap nyaman digunakan pada layar sentuh.
-
-### Cards
-- **Hero card:** Radius 32, background leaf.
-- **Kartu jenis plastik:** Padding 16, ikon lingkaran 44 px dengan background cream berisi simbol daur ulang, nama (Baloo 2 20/800) dan contoh (Nunito 13).
-- **Tips card:** Background cream, border 2 px lime, ikon bohlam dalam lingkaran lime 40 px.
-- **Chip karakteristik:** Bentuk pill, background mint/cream, teks Nunito 13/700.
-
-### Typography
-- Display/judul: Baloo 2.
-- Body: Nunito.
-- Pertahankan hierarki ukuran dan ketebalan font yang telah ditentukan pada bagian Typography.
-- Ukuran teks dapat menyesuaikan layar, tetapi tetap mudah dibaca.
-
-### Spacing
-- **Padding halaman:** Dasar 20 px horizontal pada mobile.
-- **Jarak antar section:** Dasar 24 px.
-- Padding dan jarak dapat bertambah pada tablet dan desktop agar layout lebih proporsional.
-
-### Icons
-- Gunakan ikon bergaya garis membulat dengan stroke 2.2.
-- Gunakan `lucide_icons` atau `Icons.*_rounded`.
-- Pertahankan ukuran dan gaya ikon yang konsisten.
-
-### Responsive Components
-- Card, tombol, dan komponen lainnya menyesuaikan lebar layar.
-- Hindari ukuran lebar tetap yang menyebabkan overflow.
-- Gunakan `Expanded`, `Flexible`, `Wrap`, atau `ConstrainedBox` jika diperlukan.
-- Pada desktop, card dapat ditampilkan berdampingan dalam grid atau layout dua kolom.
-- Hover state hanya digunakan pada perangkat yang mendukung interaksi mouse.
-
-
-## 5. Navigation
-Navigasi menyesuaikan ukuran layar.
-
-- **Mobile (≤ 600 px):** Floating bottom navigation dengan empat tab: Home, Scan, Result, Learn.
-- **Tablet (601–1024 px):** Navigasi horizontal di bagian atas halaman.
-- **Desktop (> 1024 px):** Navigasi horizontal di header, di samping identitas aplikasi.
-- Tab Scan tetap menjadi navigasi utama dengan tampilan yang lebih menonjol.
-- Tab aktif menggunakan warna leaf, sedangkan tab tidak aktif menggunakan muted.
-- Perpindahan halaman menggunakan transisi fade 200 ms.
-
-## 6. Page Layout
-**Home** — "Halo! 👋" + H1 "Yuk kenali sampah plastikmu" → hero card hijau (teks "Foto sampah plastik, kami bantu kenali jenisnya", maskot, tombol "Mulai Scan", "Pilih dari Galeri") → "Jenis yang bisa dikenali" grid 2×2 (PET/HDPE/PP/PS) → tips card → catatan "Tanpa login. Gambar tidak disimpan."
-
-**Scan** — judul "Scan Plastik" → frame pratinjau besar (radius 32) dengan sudut putus-putus hijau → "Sudah pas? Pastikan objek terlihat jelas" → dua pill "Kamera" & "Galeri" → tombol utama "Klasifikasikan ✨" → tips foto dalam tiga kartu berikon: cahaya terang, satu objek, dan tidak buram → link "Ganti gambar". Kosong: ilustrasi + "Belum ada gambar".
-
-**Result** — kartu perayaan: pratinjau foto yang cukup besar + maskot, "Ini kemungkinan besar..." + badge besar "PET ♳" + nama lengkap → pill "Keyakinan model 92%" + "Ini prediksi, bukan jaminan pasti benar" → kartu "Apa itu PET?" → kartu "Karakteristik" (chip) → kartu "Daur Ulang ♻️" + "Aturan bisa berbeda di tiap daerah" → tombol "Scan Lagi". Belum ada hasil: ajakan ke Scan.
-
-**Learn** — banner "Kenalan sama 4 jenis plastik yuk!" + maskot → 4 kartu besar berwarna (kode, nama, nama lengkap, contoh) → kartu "Bagaimana aplikasi ini bekerja?" → kartu "Keterbatasan".
-
-**Responsive Layout**
-- Mobile: Konten disusun vertikal dengan padding horizontal 20 px.
-- Tablet: Konten dapat menggunakan dua kolom jika sesuai dengan kebutuhan halaman.
-- Desktop: Gunakan layout yang lebih luas, misalnya dua kolom untuk bagian Home dan Result.
-- Lebar konten utama dibatasi agar teks dan card tidak terlalu melebar.
-- Gunakan grid responsif untuk kartu jenis plastik dan informasi.
-- Semua halaman harus tetap memiliki konsistensi warna, tipografi, radius, dan komponen.
-
-## 7. Interactions
-- Tombol: scale 0.97 + bayangan hilang saat ditekan (100 ms).
-- Pindah tab: fade 200 ms, tab Scan sedikit "bounce".
-- Upload/pilih gambar: `image_picker` (kamera & galeri), lalu tampil di pratinjau.
-- Loading klasifikasi: maskot bergoyang + teks "Lagi mengenali plastikmu…", tombol nonaktif.
-- Error: kartu cream dengan maskot sedih, "Ups, koneksi bermasalah" + tombol "Coba lagi".
-- Hasil muncul: kartu badge slide-up + konfeti kecil sekali.
-
-## 8. Responsive Design
-Aplikasi harus memiliki layout responsif untuk smartphone, tablet, dan desktop. Desain harus menyesuaikan ukuran layar, bukan sekadar memperbesar tampilan mobile.
-
-### Breakpoints
-- **Mobile (≤ 600 px):** Layout satu kolom, konten vertikal, bottom navigation.
-- **Tablet (601–1024 px):** Konten lebih luas, dapat menggunakan dua kolom, navigasi horizontal di bagian atas.
-- **Desktop (> 1024 px):** Area konten yang lebih luas, navigasi horizontal pada header, dan susunan elemen yang fleksibel.
-
-### Layout Rules
-- Background mint tetap digunakan di seluruh ukuran layar.
-- Konten utama menggunakan batas lebar maksimum agar tetap nyaman dibaca.
-- Home dapat menggunakan dua kolom pada desktop, misalnya hero section di kiri dan informasi jenis plastik di kanan.
-- Scan menggunakan area pratinjau gambar yang lebih besar pada desktop.
-- Result dapat menampilkan gambar hasil dan informasi klasifikasi secara berdampingan.
-- Learn menggunakan grid kartu yang jumlah kolomnya menyesuaikan lebar layar.
-- Ukuran teks, gambar, tombol, card, dan spacing harus menyesuaikan layar.
-- Navigasi harus mudah digunakan melalui sentuhan maupun mouse.
-- Tidak boleh ada elemen terpotong, bertumpuk, atau menyebabkan horizontal overflow.
-
-### Grid Rules
-| Ukuran layar | Grid jenis plastik |
+### 5.1 Radius & bayangan
+| Elemen | Radius |
 |---|---|
-| Mobile | 2 kolom |
-| Tablet | 3 kolom |
-| Desktop | 4 kolom |
+| Hero/banner, frame pratinjau, sidebar | 32 |
+| Kartu | 22 |
+| Tombol | 20 |
+| Input, ikon kotak | 16 |
+| Chip/pill | 999 |
 
-Seluruh halaman Home, Scan, Result, dan Learn harus mendukung ketiga ukuran layar.
+- Bayangan kartu: `0 8 24 -12 leafDark @ 27%`.
+- Bayangan tombol mainan: solid `0 4 0 leafDark`.
 
-## 9. Technical Guidelines
-- Framework: Flutter menggunakan Dart.
-- Gunakan `LayoutBuilder` atau `MediaQuery` untuk menentukan layout berdasarkan lebar layar.
-- Gunakan widget responsif seperti `Expanded`, `Flexible`, `Wrap`, dan `ConstrainedBox` jika diperlukan.
-- Hindari penggunaan ukuran tetap untuk elemen yang seharusnya menyesuaikan layar.
-- Pisahkan komponen UI yang digunakan berulang agar konsisten.
-- Gunakan Google Fonts untuk Baloo 2 dan Nunito.
-- Gunakan pendekatan reusable widgets untuk card, button, chip, dan navigation.
-- Pastikan aplikasi dapat dijalankan dan diuji pada emulator Android serta browser desktop.
-- Jangan mengubah warna, tipografi, dan identitas visual yang telah ditentukan tanpa alasan yang jelas.
+### 5.2 Buttons
+- **Primary:** tinggi 52, padding horizontal 28, bg `lime`, teks `ink` Baloo 2 18/800, bayangan solid `0 4 0 leafDark`. Ditekan: bayangan hilang, turun 4 px, scale 0.97 (100 ms). Hover (mouse): sedikit lebih terang.
+- **Secondary:** tinggi 48, border 2 px `leaf`, bg `cream`, teks `leafDark` Nunito 15/700. Di atas hijau: border `cream` 40%, teks `cream`.
+- **Link:** teks `leaf` Nunito 700 dengan ikon panah.
+
+### 5.3 Cards
+- **Kartu umum:** bg `cream`, border 2 px `border`, radius 22, padding 24. Boleh ada 1–2 doodle kecil (daun/sparkle) di sudut, tidak menutupi teks.
+- **Hero card (Home):** bg `leaf`, radius 32, teks `cream`, blob dan doodle di dalamnya, Pliko di sisi kanan.
+- **Kartu jenis plastik (Learn, gaya acuan):** bg pastel sesuai jenis, radius 22, padding 20.
+  - Kiri atas: simbol kode (bingkai berwarna, §3.2).
+  - Kanan atas: kode singkat (mis. "PET") Baloo 2 22/800 warna aksen.
+  - Nama lengkap Baloo 2 18/700 warna aksen.
+  - Paragraf penjelasan Nunito 14/600 `ink`.
+  - Bawah: pill contoh (bg putih/cream, teks Nunito 13/700).
+- **Kartu jenis plastik ringkas (Home):** versi kecil: simbol + kode + satu baris contoh.
+- **Tips card:** bg `cream`, border 2 px `lime`, ikon bohlam dalam lingkaran `lime` 40 px.
+- **Balon ucapan Pliko:** bg `cream`, border 2 px `border`, radius 22 dengan ekor ke arah maskot.
+- **Chip:** pill tinggi 36, bg `cream`, border 2 px `lime`, Nunito 14/700.
+
+### 5.4 Icons
+- Ikon garis membulat, stroke 2.2 (`lucide_icons` atau `Icons.*_rounded`).
+- Ikon dalam kotak/lingkaran berwarna (`mint` atau `lime`) ukuran 40–44.
+- Di Scan: ikon garis saja, tanpa emoji.
+
+### 5.5 Maskot & dekorasi
+- Siapkan Pliko sebagai aset SVG/PNG transparan dalam beberapa pose: `wave`, `cheer`, `point`, `magnify`, `sad`, `thinking`.
+- Maskot **tidak boleh menutupi foto, teks, atau tombol**, dan tidak boleh terpotong di tepi kartu.
+- Doodle sebagai widget dekoratif di belakang konten (`Stack` + `Positioned`), dengan `IgnorePointer`.
+
+## 6. Navigation (desktop)
+- **Sidebar kiri mengambang**: lebar 232, jarak 16 dari tepi, radius 32, bg `cream`, border 2 px `border`, bayangan lembut.
+- Atas sidebar: **logo saja** (lingkaran `leaf` 40 px dengan ikon daur ulang + teks "PlastikScan" Baloo 2 22/800). Tidak ada judul halaman di sini.
+- Menu: Home, Scan, Result, Learn. Ikon garis + label Nunito 15/700.
+  - Aktif: pill `leaf`, teks/ikon `cream`.
+  - Tidak aktif: teks `muted`, hover bg `mint`.
+- Bawah sidebar: Pliko melambai kecil + catatan "Tanpa login. Gambar tidak disimpan."
+- Area konten di kanan sidebar, padding 32–40, lebar maksimum ±1040.
+- Pindah halaman: fade 200 ms.
+
+## 7. Page Layout (desktop)
+
+### Home
+- Header konten: "Halo!" kecil + H1 "Yuk kenali sampah plastikmu".
+- **Dua kolom:**
+  - Kiri (lebih lebar): hero card hijau "Foto sampah plastik, kami bantu kenali jenisnya" + tombol "Mulai Scan" (primary) dan "Pilih dari Galeri" (secondary di atas hijau), Pliko di kanan hero.
+  - Kanan: section "Jenis yang bisa dikenali" grid 2×2 kartu ringkas PET/HDPE/PP/PS.
+- Bawah: tips card lebar penuh + doodle pengisi.
+
+### Scan
+- H1 "Scan Plastik" di area konten.
+- **Dua kolom:**
+  - Kiri: frame pratinjau besar (radius 32, sudut putus-putus `leaf`). Kosong: ilustrasi + "Belum ada gambar". Terisi: foto + link "Ganti gambar".
+  - Kanan: "Sudah pas? Pastikan objek terlihat jelas" → pill "Kamera" & "Galeri" → tombol utama "Klasifikasikan" (ikon sparkle garis, bukan emoji).
+- **Tips foto di balon ucapan Pliko** dengan tiga baris berikon garis: cahaya terang (ikon matahari), satu objek (ikon kotak/fokus), tidak buram (ikon kamera/fokus).
+- Tanpa emoji di seluruh halaman.
+
+### Result
+- H1 "Hasil Scan".
+- **Kartu hasil (lebar penuh):** foto hasil scan **besar** di kiri; **Pliko bersorak di samping foto** (mengisi ruang, tidak menutupi foto); di kanan teks "Ini kemungkinan besar..." + badge besar "PET" dengan simbol kode + nama lengkap "Polyethylene Terephthalate".
+- Pill "Tingkat keyakinan 92%" + catatan kecil "Ini prediksi, bukan jaminan pasti benar".
+- Grid kartu info di bawah (2–3 kolom): "Apa itu PET?", "Karakteristik" (chip), "Daur Ulang" + catatan "Aturan bisa berbeda di tiap daerah".
+- Tombol "Scan Lagi".
+- Belum ada hasil: Pliko berpikir + "Belum ada hasil" + tombol ke Scan.
+
+### Learn
+- H1 "Belajar".
+- **Banner** hijau: "Kenalan sama **4 jenis plastik** yuk!", teks dan Pliko **sejajar di tengah secara vertikal**; maskot tidak terlalu bawah dan tidak terpotong.
+- **Grid 4 kartu jenis plastik** (gaya acuan §5.3), 4 kolom di desktop lebar, 2 kolom bila sempit:
+  | Kode | Nama lengkap | Penjelasan singkat | Contoh (pill) |
+  |---|---|---|---|
+  | PET 1 | Polyethylene Terephthalate | Plastik bening dan ringan, umum untuk botol minuman sekali pakai. Mudah didaur ulang. | Botol air mineral, botol jus |
+  | HDPE 2 | High-Density Polyethylene | Plastik tebal dan kuat, tahan bahan kimia. Termasuk yang paling aman dan mudah didaur ulang. | Botol sampo, galon susu |
+  | PP 5 | Polypropylene | Tahan panas dan lentur, sering dipakai untuk wadah makanan. | Gelas plastik, tutup botol |
+  | PS 6 | Polystyrene | Ringan dan rapuh, sulit didaur ulang. Sebaiknya dikurangi pemakaiannya. | Styrofoam, wadah makanan |
+- **Kartu "Cara pakai"**: tiga langkah bernomor dengan ikon, dihubungkan jalur titik-titik: 1 "Foto sampah plastikmu", 2 "Tunggu sebentar", 3 "Lihat jenis & cara daur ulangnya".
+- **Kartu "Keterbatasan"** (label kecil "Perlu diingat"): "Hasil bisa kurang tepat jika foto gelap atau buram."
+- Semua konten harus muat tanpa bagian terpotong di bawah; halaman boleh scroll.
+
+## 8. Interactions & States
+- Tombol: scale 0.97 + bayangan hilang saat ditekan (100 ms); hover state hanya untuk mouse.
+- Pindah halaman: fade 200 ms.
+- Pilih gambar: `image_picker` (kamera & galeri) → tampil di pratinjau.
+- Loading: Pliko bergoyang + "Lagi mengenali plastikmu…", tombol nonaktif.
+- Error: kartu cream + Pliko sedih, "Ups, koneksi bermasalah" + tombol "Coba lagi".
+- Hasil muncul: kartu hasil slide-up + konfeti kecil sekali.
+
+## 9. Responsive (ringkas, untuk disesuaikan)
+| Lebar | Navigasi | Layout |
+|---|---|---|
+| > 1024 px (desktop) | Sidebar kiri (§6) | Dua kolom, grid jenis plastik 4 kolom |
+| 601–1024 px (tablet) | Sidebar ringkas (ikon saja) atau tetap sidebar | Dua kolom bila muat, grid 2 kolom |
+| ≤ 600 px (mobile) | Saran: bottom navigation 4 tab seragam (ikon + label, tab aktif pill `leaf`; Scan tidak dibedakan sebagai lingkaran sendiri) | Satu kolom, padding 20, grid 2 kolom |
+
+Aturan umum:
+- Background `mint`, palet, font, radius, dan maskot sama di semua ukuran.
+- Tidak boleh ada elemen terpotong, bertumpuk, atau horizontal overflow.
+- Batasi lebar konten agar teks tidak terlalu melebar.
+
+## 10. Technical Guidelines (Flutter)
+- Flutter + Dart. Layout berdasarkan lebar dengan `LayoutBuilder`/`MediaQuery`.
+- Buat `ThemeData` dari token §3–§4 (`ColorScheme`, `TextTheme` via `google_fonts`). Simpan token di satu file, mis. `lib/theme/app_tokens.dart`.
+- Reusable widgets: `AppSidebar`, `PrimaryButton`, `SecondaryButton`, `AppCard`, `PlasticTypeCard`, `PlasticCodeBadge`, `TipsCard`, `SpeechBubble`, `AppChip`, `PlikoMascot(pose)`, `DoodleBackground`.
+- Data jenis plastik dalam satu model (`PlasticType`: kode, angka, nama lengkap, penjelasan, contoh, warna latar, warna aksen) agar Home, Result, dan Learn konsisten.
+- Gunakan `Expanded`, `Flexible`, `Wrap`, `ConstrainedBox`; hindari lebar tetap untuk konten.
+- Uji di browser desktop (Chrome) dan emulator Android.
+- Jangan ubah warna, tipografi, atau identitas visual tanpa alasan yang jelas.

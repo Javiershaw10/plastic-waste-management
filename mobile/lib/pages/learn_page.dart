@@ -11,37 +11,27 @@ class LearnPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final screenWidth = MediaQuery.sizeOf(context).width;
-        final desktop = screenWidth > 1024;
-        final columns = screenWidth > 1024
-            ? 4
-            : screenWidth > 600
-            ? 3
-            : 2;
+        final width = constraints.maxWidth;
+        final wide = width >= 840;
+        final compact = width < 440;
+
         return SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _banner(desktop: desktop),
-              SizedBox(height: desktop ? 24 : 20),
-              GridView.builder(
-                itemCount: PlasticTypes.all.length,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: columns,
-                  mainAxisSpacing: 14,
-                  crossAxisSpacing: 14,
-                  mainAxisExtent: desktop ? 300 : 270,
-                ),
-                itemBuilder: (context, index) {
-                  final type = PlasticTypes.all[index];
-                  return _LearnCard(plasticType: type, desktop: desktop);
-                },
+              const PageHeading(title: 'Belajar'),
+              const SizedBox(height: 16),
+              _banner(compact: compact, wide: wide),
+              SizedBox(height: wide ? 20 : 16),
+              _plasticGrid(columns: wide ? 4 : 2, compact: compact),
+              SizedBox(height: wide ? 20 : 16),
+              _informationCards(
+                sideBySide: wide,
+                horizontalSteps: width >= 460,
+                showLimitationsMascot: width >= 300,
+                compact: compact,
               ),
-              const SizedBox(height: 20),
-              _informationCards(desktop: desktop),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
             ],
           ),
         );
@@ -49,173 +39,425 @@ class LearnPage extends StatelessWidget {
     );
   }
 
-  Widget _banner({required bool desktop}) {
+  Widget _banner({required bool compact, required bool wide}) {
+    final mascotSize = compact ? 72.0 : (wide ? 104.0 : 88.0);
     return Container(
-      key: desktop ? const ValueKey('learn-banner') : null,
-      height: desktop ? 170 : null,
-      padding: desktop
-          ? const EdgeInsets.symmetric(horizontal: 30, vertical: 24)
-          : const EdgeInsets.all(20),
+      key: const ValueKey('learn-banner'),
+      width: double.infinity,
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: AppColors.leaf,
-        borderRadius: BorderRadius.circular(32),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        boxShadow: const [
+          BoxShadow(color: AppColors.leafDark, offset: Offset(0, 4)),
+        ],
       ),
-      child: Row(
+      child: Stack(
         children: [
-          Expanded(
-            child: desktop
-                ? Text.rich(
-                    TextSpan(
-                      children: [
-                        const TextSpan(text: 'Kenalan sama '),
-                        TextSpan(
-                          text: '4 jenis plastik',
-                          style: TextStyle(color: AppColors.lime),
-                        ),
-                        const TextSpan(text: ' yuk!'),
-                      ],
-                    ),
-                    style: displayStyle(
-                      size: 38,
-                      weight: FontWeight.w800,
-                      color: AppColors.cream,
-                      height: 1.1,
-                    ),
-                  )
-                : Text(
-                    'Kenalan sama 4 jenis plastik yuk!',
-                    style: displayStyle(
-                      size: 26,
-                      weight: FontWeight.w800,
-                      color: AppColors.cream,
-                      height: 1.15,
-                    ),
-                  ),
+          Positioned(
+            left: -24,
+            bottom: -44,
+            child: IgnorePointer(
+              child: Container(
+                width: 140,
+                height: 140,
+                decoration: BoxDecoration(
+                  color: AppColors.leafDark.withAlpha(70),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
           ),
-          const SizedBox(width: 12),
-          BottleMascot(size: desktop ? 110 : 90),
+          Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 18 : 26,
+              vertical: compact ? 16 : 20,
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            const TextSpan(text: 'Kenalan sama '),
+                            TextSpan(
+                              text: '4 jenis plastik',
+                              style: TextStyle(color: AppColors.lime),
+                            ),
+                            const TextSpan(text: ' yuk!'),
+                          ],
+                        ),
+                        style: displayStyle(
+                          size: compact ? 23 : (wide ? 36 : 28),
+                          weight: FontWeight.w800,
+                          color: AppColors.cream,
+                          height: 1.12,
+                        ),
+                      ),
+                      if (!compact) ...[
+                        const SizedBox(height: 10),
+                        DottedPath(
+                          maxWidth: 180,
+                          color: AppColors.cream.withAlpha(110),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                BottleMascot(
+                  size: mascotSize,
+                  pose: PlikoPose.wave,
+                  onGreen: true,
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _informationCards({required bool desktop}) {
-    final howItWorks = InfoCard(
-      title: 'Bagaimana aplikasi ini bekerja?',
-      icon: Icons.auto_awesome_rounded,
-      child: Text(
-        'Pilih atau ambil foto satu benda plastik. Pada tahap demo, aplikasi '
-        'menampilkan contoh hasil klasifikasi secara lokal. Integrasi model '
-        'akan ditambahkan pada tahap berikutnya.',
-        style: bodyStyle(),
-      ),
+  Widget _plasticGrid({required int columns, required bool compact}) {
+    final types = PlasticTypes.all;
+    final spacing = compact ? 10.0 : 14.0;
+    return Column(
+      children: [
+        for (var start = 0; start < types.length; start += columns) ...[
+          if (start > 0) SizedBox(height: spacing),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var col = 0; col < columns; col++) ...[
+                  if (col > 0) SizedBox(width: spacing),
+                  Expanded(
+                    child: start + col < types.length
+                        ? _LearnCard(
+                            plasticType: types[start + col],
+                            compact: compact,
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
     );
+  }
+
+  Widget _informationCards({
+    required bool sideBySide,
+    required bool horizontalSteps,
+    required bool showLimitationsMascot,
+    required bool compact,
+  }) {
+    final steps = const [
+      _HowToStep(
+        number: '1',
+        icon: Icons.photo_camera_outlined,
+        label: 'Foto sampah plastikmu',
+      ),
+      _HowToStep(
+        number: '2',
+        icon: Icons.schedule_rounded,
+        label: 'Tunggu sebentar',
+      ),
+      _HowToStep(
+        number: '3',
+        icon: Icons.check_rounded,
+        label: 'Lihat jenis & cara daur ulangnya',
+      ),
+    ];
+
+    final howTo = InfoCard(
+      title: 'Cara pakai',
+      icon: Icons.menu_book_outlined,
+      child: horizontalSteps
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var index = 0; index < steps.length; index++) ...[
+                  if (index > 0)
+                    const Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(top: 24, left: 6, right: 6),
+                        child: DottedPath(),
+                      ),
+                    ),
+                  Expanded(flex: 2, child: steps[index]),
+                ],
+              ],
+            )
+          : Column(
+              children: [
+                for (var i = 0; i < steps.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 12),
+                  _CompactHowToRow(step: steps[i]),
+                ],
+              ],
+            ),
+    );
+
     final limitations = InfoCard(
       title: 'Keterbatasan',
       icon: Icons.info_outline_rounded,
-      child: Text(
-        'Jenis plastik tidak selalu dapat dipastikan dari tampilan foto saja. '
-        'Hasil klasifikasi adalah prediksi dan informasi daur ulang dapat '
-        'berbeda menurut fasilitas setempat.',
-        style: bodyStyle(),
+      borderColor: AppColors.lime,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.leaf,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                  child: Text(
+                    'Perlu diingat',
+                    style: bodyStyle(
+                      size: 12,
+                      weight: FontWeight.w800,
+                      color: AppColors.cream,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Hasil bisa kurang tepat jika foto gelap atau buram. '
+                  'Informasi daur ulang juga dapat berbeda di tiap daerah.',
+                  style: bodyStyle(color: AppColors.muted),
+                ),
+              ],
+            ),
+          ),
+          if (showLimitationsMascot) ...[
+            const SizedBox(width: 10),
+            BottleMascot(
+              size: compact ? 64 : 78,
+              pose: PlikoPose.thinking,
+              onGreen: false,
+            ),
+          ],
+        ],
       ),
     );
 
-    if (!desktop) {
-      return Column(
-        children: [howItWorks, const SizedBox(height: 14), limitations],
-      );
+    if (!sideBySide) {
+      return Column(children: [howTo, const SizedBox(height: 14), limitations]);
     }
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(child: howItWorks),
-        const SizedBox(width: 20),
-        Expanded(child: limitations),
-      ],
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(flex: 3, child: howTo),
+          const SizedBox(width: 16),
+          Expanded(flex: 2, child: limitations),
+        ],
+      ),
     );
   }
 }
 
 class _LearnCard extends StatelessWidget {
-  const _LearnCard({required this.plasticType, required this.desktop});
+  const _LearnCard({required this.plasticType, required this.compact});
 
   final PlasticType plasticType;
-  final bool desktop;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(desktop ? 24 : 16),
+      padding: EdgeInsets.all(compact ? 14 : 18),
       decoration: BoxDecoration(
         color: plasticType.background,
-        borderRadius: BorderRadius.circular(desktop ? 32 : 22),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Text(
-                plasticType.symbol,
-                style: displayStyle(
-                  size: desktop ? 60 : 44,
-                  weight: FontWeight.w800,
-                  color: plasticType.accent,
-                ),
+              PlasticCodeBadge(
+                plasticType: plasticType,
+                size: compact ? 42 : 50,
               ),
-              const Spacer(),
-              Text(
-                plasticType.code,
-                style: displayStyle(
-                  size: desktop ? 28 : 22,
-                  weight: FontWeight.w800,
+              const SizedBox(width: 8),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      plasticType.code,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: displayStyle(
+                        size: compact ? 21 : 25,
+                        weight: FontWeight.w800,
+                        color: plasticType.accent,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ],
           ),
-          SizedBox(height: desktop ? 4 : 6),
+          const SizedBox(height: 10),
           Text(
             plasticType.fullName,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
             style: bodyStyle(
-              size: desktop ? 13 : 12,
+              size: compact ? 13 : 14,
               weight: FontWeight.w800,
               color: plasticType.accent,
               height: 1.2,
             ),
           ),
-          const SizedBox(height: 10),
-          Expanded(
-            child: Text(
-              plasticType.description,
-              maxLines: desktop ? 4 : 3,
-              overflow: TextOverflow.ellipsis,
-              style: bodyStyle(
-                size: desktop ? 14 : 13,
-                weight: FontWeight.w600,
-              ),
+          const SizedBox(height: 8),
+          Text(
+            plasticType.description,
+            style: bodyStyle(
+              size: compact ? 13 : 14,
+              weight: FontWeight.w600,
+              height: 1.38,
             ),
           ),
-          const SizedBox(height: 10),
+          const Spacer(),
+          const SizedBox(height: 12),
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: AppColors.cream,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
             child: Text(
               'Contoh: ${plasticType.example}',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: bodyStyle(size: 13, weight: FontWeight.w700),
+              textAlign: TextAlign.center,
+              style: bodyStyle(
+                size: compact ? 12 : 13,
+                weight: FontWeight.w700,
+              ),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _HowToStep extends StatelessWidget {
+  const _HowToStep({
+    required this.number,
+    required this.icon,
+    required this.label,
+  });
+
+  final String number;
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Container(
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(
+            color: AppColors.mint,
+            border: Border.all(color: AppColors.leaf, width: 2),
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+          child: Icon(icon, color: AppColors.leaf, size: 24),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          width: 24,
+          height: 24,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(
+            color: AppColors.leaf,
+            shape: BoxShape.circle,
+          ),
+          child: Text(
+            number,
+            style: bodyStyle(
+              size: 12,
+              weight: FontWeight.w800,
+              color: AppColors.cream,
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          style: displayStyle(size: 14, weight: FontWeight.w700, height: 1.2),
+        ),
+      ],
+    );
+  }
+}
+
+class _CompactHowToRow extends StatelessWidget {
+  const _CompactHowToRow({required this.step});
+
+  final _HowToStep step;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: AppColors.mint,
+            border: Border.all(color: AppColors.leaf, width: 2),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Icon(step.icon, color: AppColors.leaf, size: 22),
+        ),
+        const SizedBox(width: 12),
+        Container(
+          width: 24,
+          height: 24,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(
+            color: AppColors.leaf,
+            shape: BoxShape.circle,
+          ),
+          child: Text(
+            step.number,
+            style: bodyStyle(
+              size: 12,
+              weight: FontWeight.w800,
+              color: AppColors.cream,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            step.label,
+            style: displayStyle(size: 15, weight: FontWeight.w700, height: 1.2),
+          ),
+        ),
+      ],
     );
   }
 }

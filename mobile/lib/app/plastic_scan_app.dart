@@ -11,6 +11,7 @@ import '../pages/result_page.dart';
 import '../pages/scan_page.dart';
 import '../services/prediction_api.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_components.dart';
 import '../widgets/app_navigation.dart';
 
 class PlasticScanApp extends StatelessWidget {
@@ -213,32 +214,45 @@ class _AppShellState extends State<AppShell> {
           child: KeyedSubtree(key: ValueKey<int>(_selectedIndex), child: page),
         );
 
-        if (width > 1024) {
-          final desktopTitle = switch (_selectedIndex) {
-            1 => 'Scan sampahmu',
-            2 => 'Hasil Scan',
-            3 => 'Learn',
-            _ => null,
-          };
+        if (width > AppBreakpoints.tabletMax) {
           return Scaffold(
             body: SafeArea(
-              child: Column(
+              child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  DesktopHeader(
-                    title: desktopTitle,
-                    selectedIndex: _selectedIndex,
-                    onSelected: _selectPage,
-                  ),
-                  Expanded(
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1360),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(48, 16, 48, 20),
-                          child: pageView,
+                  const DoodleBackground(),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      DesktopSidebar(
+                        selectedIndex: _selectedIndex,
+                        onSelected: _selectPage,
+                      ),
+                      Expanded(
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 1120),
+                            child: LayoutBuilder(
+                              builder: (context, contentConstraints) {
+                                final horizontalPadding =
+                                    contentConstraints.maxWidth > 980
+                                    ? 40.0
+                                    : 28.0;
+                                return Padding(
+                                  padding: EdgeInsets.fromLTRB(
+                                    horizontalPadding,
+                                    28,
+                                    horizontalPadding,
+                                    24,
+                                  ),
+                                  child: pageView,
+                                );
+                              },
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
                 ],
               ),
@@ -246,28 +260,42 @@ class _AppShellState extends State<AppShell> {
           );
         }
 
-        if (width > 600) {
+        if (width > AppBreakpoints.mobileMax) {
           return Scaffold(
             body: SafeArea(
-              child: Column(
+              child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  TabletNavigation(
-                    selectedIndex: _selectedIndex,
-                    onSelected: _selectPage,
-                  ),
-                  Expanded(
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1120),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 32,
-                            vertical: 24,
+                  const DoodleBackground(),
+                  Column(
+                    children: [
+                      TabletNavigation(
+                        selectedIndex: _selectedIndex,
+                        onSelected: _selectPage,
+                      ),
+                      Expanded(
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 1000),
+                            child: LayoutBuilder(
+                              builder: (context, contentConstraints) {
+                                final horizontalPadding =
+                                    contentConstraints.maxWidth < 720
+                                    ? 20.0
+                                    : 28.0;
+                                return Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: horizontalPadding,
+                                    vertical: 16,
+                                  ),
+                                  child: pageView,
+                                );
+                              },
+                            ),
                           ),
-                          child: pageView,
                         ),
                       ),
-                    ),
+                    ],
                   ),
                 ],
               ),
@@ -277,9 +305,15 @@ class _AppShellState extends State<AppShell> {
 
         return Scaffold(
           body: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-              child: pageView,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                const DoodleBackground(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+                  child: pageView,
+                ),
+              ],
             ),
           ),
           bottomNavigationBar: MobileNavigation(

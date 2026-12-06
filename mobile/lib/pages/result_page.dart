@@ -23,50 +23,7 @@ class ResultPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final result = prediction;
     if (result == null) {
-      return Center(
-        child: SingleChildScrollView(
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(28),
-            decoration: BoxDecoration(
-              color: AppColors.cream,
-              borderRadius: BorderRadius.circular(32),
-            ),
-            child: Column(
-              children: [
-                if (imageBytes == null)
-                  const BottleMascot(size: 130)
-                else
-                  ImagePreview(
-                    imageBytes: imageBytes,
-                    height: 250,
-                    fit: BoxFit.contain,
-                  ),
-                const SizedBox(height: 12),
-                Text(
-                  'Belum ada hasil',
-                  style: displayStyle(size: 26, weight: FontWeight.w800),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Yuk scan foto plastik untuk melihat hasil contohnya.',
-                  textAlign: TextAlign.center,
-                  style: bodyStyle(color: AppColors.muted),
-                ),
-                const SizedBox(height: 20),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 360),
-                  child: PrimaryButton(
-                    label: 'Mulai Scan',
-                    icon: Icons.center_focus_strong_rounded,
-                    onPressed: onScanAgain,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
+      return _emptyState();
     }
 
     final plasticType = result.plasticType;
@@ -76,214 +33,382 @@ class ResultPage extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final desktop = MediaQuery.sizeOf(context).width > 1024;
-        final wide = desktop || constraints.maxWidth > 850;
+        final width = constraints.maxWidth;
+        final wide = width >= 820;
+        final compact = width < 420;
         final summary = _summaryCard(
-          desktop: desktop,
+          wide: wide,
+          compact: compact,
           prediction: result,
           plasticType: plasticType,
         );
         final details = _details(plasticType);
-        return SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (!desktop) ...[
+
+        return TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic,
+          builder: (context, value, child) {
+            return Opacity(
+              opacity: value,
+              child: Transform.translate(
+                offset: Offset(0, (1 - value) * 18),
+                child: child,
+              ),
+            );
+          },
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 const PageHeading(
                   title: 'Hasil Scan',
                   subtitle: 'Kenali hasil prediksi dan informasi plastiknya.',
                 ),
+                SizedBox(height: wide ? 20 : 16),
+                if (wide)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 5, child: summary),
+                      const SizedBox(width: 24),
+                      Expanded(flex: 6, child: details),
+                    ],
+                  )
+                else ...[
+                  summary,
+                  const SizedBox(height: 16),
+                  details,
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    width: double.infinity,
+                    child: PrimaryButton(
+                      label: 'Scan Lagi',
+                      icon: Icons.refresh_rounded,
+                      onPressed: onScanAgain,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 20),
               ],
-              if (wide)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(flex: 5, child: summary),
-                    const SizedBox(width: 20),
-                    Expanded(flex: 6, child: details),
-                  ],
-                )
-              else ...[
-                summary,
-                const SizedBox(height: 16),
-                details,
-              ],
-              if (!desktop) ...[
-                const SizedBox(height: 18),
-                SizedBox(
-                  width: wide ? 240 : double.infinity,
-                  child: PrimaryButton(
-                    label: 'Scan Lagi',
-                    icon: Icons.refresh_rounded,
-                    onPressed: onScanAgain,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 20),
-            ],
+            ),
           ),
         );
       },
     );
   }
 
-  Widget _unknownResult(PredictionResult result) {
-    final isNonPlastic = result.status == PredictionStatus.nonPlastic;
-    return Center(
-      child: SingleChildScrollView(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 620),
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(28),
-            decoration: BoxDecoration(
-              color: AppColors.cream,
-              borderRadius: BorderRadius.circular(32),
-            ),
-            child: Column(
-              children: [
-                const BottleMascot(size: 130),
-                const SizedBox(height: 12),
-                Text(
-                  isNonPlastic
-                      ? 'Bukan sampah plastik'
-                      : 'Objek belum dikenali',
-                  textAlign: TextAlign.center,
-                  style: displayStyle(size: 26, weight: FontWeight.w800),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  result.message,
-                  textAlign: TextAlign.center,
-                  style: bodyStyle(color: AppColors.muted),
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.mint,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    '${isNonPlastic ? 'Keyakinan non-plastik' : 'Keyakinan tertinggi'} '
-                    '${(result.confidence * 100).round()}%',
-                    style: bodyStyle(
-                      size: 12,
-                      weight: FontWeight.w800,
-                      color: AppColors.leafDark,
+  Widget _emptyState() {
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const PageHeading(
+            title: 'Hasil Scan',
+            subtitle: 'Jenis plastik yang terdeteksi dari fotomu.',
+          ),
+          const SizedBox(height: 18),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 620),
+              child: AppCard(
+                padding: const EdgeInsets.all(26),
+                radius: AppRadius.xl,
+                child: Column(
+                  children: [
+                    if (imageBytes == null)
+                      const BottleMascot(
+                        size: 126,
+                        pose: PlikoPose.thinking,
+                        onGreen: false,
+                      )
+                    else
+                      ImagePreview(
+                        imageBytes: imageBytes,
+                        height: 220,
+                        fit: BoxFit.contain,
+                      ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Belum ada hasil',
+                      textAlign: TextAlign.center,
+                      style: displayStyle(size: 26, weight: FontWeight.w800),
                     ),
-                  ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Yuk scan foto plastik untuk melihat hasilnya.',
+                      textAlign: TextAlign.center,
+                      style: bodyStyle(color: AppColors.muted),
+                    ),
+                    const SizedBox(height: 20),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 360),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: PrimaryButton(
+                          label: 'Mulai Scan',
+                          icon: Icons.center_focus_strong_rounded,
+                          onPressed: onScanAgain,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 20),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 360),
-                  child: PrimaryButton(
-                    label: 'Coba Scan Lagi',
-                    icon: Icons.refresh_rounded,
-                    onPressed: onScanAgain,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
-        ),
+          const SizedBox(height: 16),
+        ],
+      ),
+    );
+  }
+
+  Widget _unknownResult(PredictionResult result) {
+    final isNonPlastic = result.status == PredictionStatus.nonPlastic;
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const PageHeading(
+            title: 'Hasil Scan',
+            subtitle: 'Kenali hasil prediksi dan informasi plastiknya.',
+          ),
+          const SizedBox(height: 18),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 620),
+              child: AppCard(
+                padding: const EdgeInsets.all(26),
+                radius: AppRadius.xl,
+                child: Column(
+                  children: [
+                    const BottleMascot(
+                      size: 126,
+                      pose: PlikoPose.sad,
+                      onGreen: false,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      isNonPlastic
+                          ? 'Bukan sampah plastik'
+                          : 'Objek belum dikenali',
+                      textAlign: TextAlign.center,
+                      style: displayStyle(size: 26, weight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      result.message,
+                      textAlign: TextAlign.center,
+                      style: bodyStyle(color: AppColors.muted),
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.mint,
+                        border: Border.all(color: AppColors.border, width: 1.5),
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                      ),
+                      child: Text(
+                        '${isNonPlastic ? 'Keyakinan non-plastik' : 'Keyakinan tertinggi'} '
+                        '${(result.confidence * 100).round()}%',
+                        style: bodyStyle(
+                          size: 13,
+                          weight: FontWeight.w800,
+                          color: AppColors.leafDark,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 360),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: PrimaryButton(
+                          label: 'Coba Scan Lagi',
+                          icon: Icons.refresh_rounded,
+                          onPressed: onScanAgain,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
       ),
     );
   }
 
   Widget _summaryCard({
-    required bool desktop,
+    required bool wide,
+    required bool compact,
     required PredictionResult prediction,
     required PlasticType plasticType,
   }) {
     return Container(
-      padding: EdgeInsets.all(desktop ? 28 : 18),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: AppColors.leaf,
-        borderRadius: BorderRadius.circular(32),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        boxShadow: AppShadows.card,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
-          if (desktop)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+          Positioned(
+            right: -32,
+            bottom: -36,
+            child: IgnorePointer(
+              child: Container(
+                width: 190,
+                height: 190,
+                decoration: BoxDecoration(
+                  color: AppColors.leafDark.withAlpha(75),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+          ),
+          const Positioned(
+            right: 22,
+            top: 18,
+            child: IgnorePointer(
+              child: Icon(
+                Icons.auto_awesome_rounded,
+                color: AppColors.lime,
+                size: 22,
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.all(wide ? 26 : (compact ? 16 : 20)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(
-                  width: 240,
-                  child: ImagePreview(
+                if (wide)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: ImagePreview(
+                          imageBytes: imageBytes,
+                          height: 240,
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      const BottleMascot(
+                        size: 96,
+                        pose: PlikoPose.cheer,
+                        onGreen: true,
+                      ),
+                    ],
+                  )
+                else
+                  ImagePreview(
                     imageBytes: imageBytes,
-                    height: 240,
+                    height: compact ? 200 : 230,
                     fit: BoxFit.contain,
                   ),
+                const SizedBox(height: 16),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Ini kemungkinan besar...',
+                        style: bodyStyle(
+                          size: 15,
+                          weight: FontWeight.w700,
+                          color: AppColors.cream.withAlpha(235),
+                        ),
+                      ),
+                    ),
+                    if (!wide)
+                      const BottleMascot(
+                        size: 52,
+                        pose: PlikoPose.cheer,
+                        onGreen: true,
+                      ),
+                  ],
                 ),
-                const SizedBox(width: 14),
-                const BottleMascot(size: 120),
+                const SizedBox(height: 8),
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: wide ? 20 : 16,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: plasticType.background,
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: AppColors.leafDark,
+                        offset: Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '${plasticType.code}  ${plasticType.symbol}',
+                      style: displayStyle(
+                        size: wide ? 52 : 34,
+                        weight: FontWeight.w800,
+                        color: plasticType.accent,
+                        height: 1.08,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  plasticType.fullName,
+                  style: displayStyle(
+                    size: wide ? 22 : 19,
+                    weight: FontWeight.w700,
+                    color: AppColors.cream,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _badge(
+                      'Tingkat keyakinan ${(prediction.confidence * 100).round()}%',
+                      highlighted: true,
+                    ),
+                    _badge('Selisih ${(prediction.margin * 100).round()}%'),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Ini prediksi, bukan jaminan pasti benar.',
+                  style: bodyStyle(
+                    size: 13,
+                    color: AppColors.cream.withAlpha(230),
+                  ),
+                ),
+                if (wide) ...[
+                  const SizedBox(height: 22),
+                  SizedBox(
+                    width: double.infinity,
+                    child: PrimaryButton(
+                      label: 'Scan Lagi',
+                      icon: Icons.refresh_rounded,
+                      onPressed: onScanAgain,
+                    ),
+                  ),
+                ],
               ],
-            )
-          else
-            ImagePreview(imageBytes: imageBytes, height: 240),
-          const SizedBox(height: 16),
-          Text(
-            'Ini kemungkinan besar...',
-            style: bodyStyle(size: 15, color: AppColors.cream),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: plasticType.background,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              '${plasticType.code}  ${plasticType.symbol}',
-              style: displayStyle(
-                size: desktop ? 56 : 28,
-                weight: FontWeight.w800,
-                color: plasticType.accent,
-              ),
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            plasticType.fullName,
-            style: displayStyle(
-              size: 20,
-              weight: FontWeight.w700,
-              color: AppColors.cream,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _badge(
-                'Keyakinan model ${(prediction.confidence * 100).round()}%',
-              ),
-              _badge('Selisih ${(prediction.margin * 100).round()}%'),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'Ini prediksi, bukan jaminan pasti benar.',
-            style: bodyStyle(size: 13, color: AppColors.cream),
-          ),
-          if (desktop) ...[
-            const SizedBox(height: 22),
-            SizedBox(
-              width: double.infinity,
-              child: PrimaryButton(
-                label: 'Scan Lagi',
-                icon: Icons.refresh_rounded,
-                onPressed: onScanAgain,
-              ),
-            ),
-          ],
         ],
       ),
     );
@@ -300,12 +425,17 @@ class ResultPage extends StatelessWidget {
         const SizedBox(height: 14),
         InfoCard(
           title: 'Karakteristik',
-          icon: Icons.checklist_rounded,
+          icon: Icons.auto_awesome_rounded,
+          iconBackground: AppColors.lime,
+          iconColor: AppColors.leafDark,
           child: Wrap(
             spacing: 8,
             runSpacing: 8,
             children: plasticType.characteristics
-                .map((trait) => _traitChip(trait))
+                .map(
+                  (trait) =>
+                      AppChip(label: trait, icon: Icons.auto_awesome_rounded),
+                )
                 .toList(),
           ),
         ),
@@ -313,42 +443,45 @@ class ResultPage extends StatelessWidget {
         InfoCard(
           title: 'Daur Ulang ♻️',
           icon: Icons.recycling_rounded,
-          child: Text(
-            '${plasticType.recycling}\n\nAturan bisa berbeda di tiap daerah.',
-            style: bodyStyle(),
+          borderColor: AppColors.lime,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(plasticType.recycling, style: bodyStyle()),
+              const SizedBox(height: 10),
+              Text(
+                'Aturan bisa berbeda di tiap daerah.',
+                style: bodyStyle(
+                  size: 13,
+                  weight: FontWeight.w800,
+                  color: AppColors.leafDark,
+                ),
+              ),
+            ],
           ),
         ),
       ],
     );
   }
 
-  Widget _badge(String label) {
+  Widget _badge(String label, {bool highlighted = false}) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
       decoration: BoxDecoration(
-        color: AppColors.cream.withAlpha(35),
-        border: Border.all(color: AppColors.cream.withAlpha(110)),
-        borderRadius: BorderRadius.circular(999),
+        color: highlighted ? AppColors.lime : AppColors.cream.withAlpha(35),
+        border: highlighted
+            ? null
+            : Border.all(color: AppColors.cream.withAlpha(110)),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
       child: Text(
         label,
         style: bodyStyle(
-          size: 12,
+          size: 13,
           weight: FontWeight.w800,
-          color: AppColors.cream,
+          color: highlighted ? AppColors.ink : AppColors.cream,
         ),
       ),
-    );
-  }
-
-  Widget _traitChip(String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: AppColors.mint,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(label, style: bodyStyle(size: 13, weight: FontWeight.w700)),
     );
   }
 }

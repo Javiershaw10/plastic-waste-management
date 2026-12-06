@@ -19,271 +19,254 @@ class HomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        final width = constraints.maxWidth;
         final screenWidth = MediaQuery.sizeOf(context).width;
-        final wide = screenWidth > 1024 || constraints.maxWidth > 900;
-        final desktop = screenWidth > 1024;
-        final gridColumns = desktop
-            ? 4
-            : screenWidth > 600
-            ? 3
-            : 2;
+        final twoColumn = width >= 740;
+        final compactCards = width < 880;
+        final isMobile = screenWidth <= AppBreakpoints.mobileMax;
 
         return SingleChildScrollView(
-          child: desktop
-              ? _desktopContent()
-              : _mobileContent(gridColumns: gridColumns, wide: wide),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Halo!',
+                style: bodyStyle(
+                  size: isMobile ? 15 : 17,
+                  weight: FontWeight.w800,
+                  color: AppColors.leaf,
+                ),
+              ),
+              Text(
+                'Yuk kenali sampah plastikmu',
+                style: displayStyle(
+                  size: screenWidth > AppBreakpoints.tabletMax
+                      ? 40
+                      : isMobile
+                      ? 28
+                      : 33,
+                  weight: FontWeight.w800,
+                  height: 1.1,
+                ),
+              ),
+              SizedBox(height: isMobile ? 16 : 22),
+              if (twoColumn)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 6, child: _heroCard(wide: true)),
+                    const SizedBox(width: 24),
+                    Expanded(
+                      flex: 5,
+                      child: _plasticSection(
+                        compact: compactCards,
+                        showPath: true,
+                      ),
+                    ),
+                  ],
+                )
+              else ...[
+                _heroCard(wide: false),
+                const SizedBox(height: 22),
+                _plasticSection(compact: isMobile, showPath: !isMobile),
+              ],
+              SizedBox(height: isMobile ? 18 : 24),
+              const TipsCard(),
+              const SizedBox(height: 14),
+              Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.lock_outline_rounded,
+                      size: 16,
+                      color: AppColors.muted,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        'Tanpa login. Gambar tidak disimpan.',
+                        textAlign: TextAlign.center,
+                        style: bodyStyle(size: 12, color: AppColors.muted),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+          ),
         );
       },
     );
   }
 
-  Widget _mobileContent({required int gridColumns, required bool wide}) {
+  Widget _plasticSection({required bool compact, required bool showPath}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Halo! 👋', style: bodyStyle(size: 17, color: AppColors.muted)),
-        Text(
-          'Yuk kenali sampah plastikmu',
-          style: displayStyle(size: 30, weight: FontWeight.w800, height: 1.12),
-        ),
-        const SizedBox(height: 20),
-        if (wide)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(flex: 3, child: _heroCard()),
-              const SizedBox(width: 20),
-              const Expanded(child: TipsCard()),
-            ],
-          )
-        else ...[
-          _heroCard(),
-          const SizedBox(height: 24),
-        ],
-        const SizedBox(height: 24),
-        const SectionTitle('Jenis yang bisa dikenali'),
+        SectionTitle('Jenis yang bisa dikenali', showPath: showPath),
         const SizedBox(height: 12),
-        _plasticGrid(gridColumns: gridColumns, desktop: false),
-        if (!wide) ...[const SizedBox(height: 20), const TipsCard()],
-        const SizedBox(height: 18),
-        Center(
-          child: Text(
-            '🔒  Tanpa login. Gambar tidak disimpan.',
-            textAlign: TextAlign.center,
-            style: bodyStyle(size: 13, color: AppColors.muted),
-          ),
-        ),
-        const SizedBox(height: 16),
+        _plasticGrid(compact: compact),
       ],
     );
   }
 
-  Widget _desktopContent() {
+  Widget _plasticGrid({required bool compact}) {
+    final types = PlasticTypes.all;
+    final spacing = compact ? 10.0 : 12.0;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Halo! 👋',
-                    style: bodyStyle(size: 20, color: AppColors.muted),
+        for (var row = 0; row < types.length; row += 2) ...[
+          if (row > 0) SizedBox(height: spacing),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: PlasticTypeCard(
+                    plasticType: types[row],
+                    compact: compact,
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Yuk kenali sampah plastikmu',
-                    style: displayStyle(
-                      size: 54,
-                      weight: FontWeight.w800,
-                      height: 1.04,
+                ),
+                SizedBox(width: spacing),
+                Expanded(
+                  child: row + 1 < types.length
+                      ? PlasticTypeCard(
+                          plasticType: types[row + 1],
+                          compact: compact,
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _heroCard({required bool wide}) {
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: AppColors.leaf,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        boxShadow: AppShadows.card,
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -32,
+            bottom: -36,
+            child: IgnorePointer(
+              child: Container(
+                width: wide ? 180 : 140,
+                height: wide ? 180 : 140,
+                decoration: BoxDecoration(
+                  color: AppColors.leafDark.withAlpha(65),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            right: wide ? 24 : 16,
+            top: 16,
+            child: const IgnorePointer(
+              child: Icon(
+                Icons.auto_awesome_rounded,
+                color: AppColors.lime,
+                size: 20,
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.all(wide ? 26 : 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Foto sampah plastik, kami bantu kenali jenisnya',
+                            style: displayStyle(
+                              size: wide ? 26 : 22,
+                              weight: FontWeight.w800,
+                              color: AppColors.cream,
+                              height: 1.15,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Ambil foto atau pilih gambar untuk memulai.',
+                            style: bodyStyle(
+                              size: wide ? 15 : 13,
+                              color: AppColors.cream.withAlpha(230),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Foto sampah plastik, kami bantu kenali jenisnya',
-                    style: bodyStyle(size: 18, color: AppColors.muted),
-                  ),
-                  const SizedBox(height: 24),
+                    SizedBox(width: wide ? 12 : 6),
+                    BottleMascot(
+                      size: wide ? 116 : 84,
+                      pose: PlikoPose.wave,
+                      onGreen: true,
+                    ),
+                  ],
+                ),
+                SizedBox(height: wide ? 20 : 16),
+                if (wide)
                   Wrap(
                     spacing: 12,
-                    runSpacing: 12,
+                    runSpacing: 10,
                     children: [
-                      SizedBox(
-                        width: 240,
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minWidth: 160),
                         child: PrimaryButton(
                           label: 'Mulai Scan',
                           icon: Icons.center_focus_strong_rounded,
                           onPressed: onStartScan,
                         ),
                       ),
-                      SizedBox(
-                        width: 190,
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minWidth: 176),
                         child: SecondaryButton(
                           label: 'Pilih dari Galeri',
                           icon: Icons.photo_library_outlined,
                           onPressed: () => onPickImage(ImageSource.gallery),
+                          onGreen: true,
                         ),
                       ),
                     ],
+                  )
+                else ...[
+                  SizedBox(
+                    width: double.infinity,
+                    child: PrimaryButton(
+                      label: 'Mulai Scan',
+                      icon: Icons.center_focus_strong_rounded,
+                      onPressed: onStartScan,
+                    ),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 48),
-            Expanded(child: _desktopMascotCard()),
-          ],
-        ),
-        const SizedBox(height: 28),
-        Text(
-          'Jenis yang bisa dikenali',
-          style: displayStyle(size: 22, weight: FontWeight.w700),
-        ),
-        const SizedBox(height: 12),
-        _plasticGrid(gridColumns: 4, desktop: true),
-        const SizedBox(height: 24),
-        Row(
-          children: [
-            const Expanded(child: TipsCard()),
-            const SizedBox(width: 24),
-            Flexible(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.lock_outline_rounded,
-                    size: 18,
-                    color: AppColors.muted,
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      'Tanpa login. Gambar tidak disimpan.',
-                      style: bodyStyle(size: 13, color: AppColors.muted),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: SecondaryButton(
+                      label: 'Pilih dari Galeri',
+                      icon: Icons.photo_library_outlined,
+                      onPressed: () => onPickImage(ImageSource.gallery),
+                      onGreen: true,
                     ),
                   ),
                 ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-      ],
-    );
-  }
-
-  Widget _plasticGrid({required int gridColumns, required bool desktop}) {
-    return GridView.builder(
-      itemCount: PlasticTypes.all.length,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: gridColumns,
-        mainAxisSpacing: desktop ? 16 : 12,
-        crossAxisSpacing: desktop ? 16 : 12,
-        mainAxisExtent: desktop ? 88 : 78,
-      ),
-      itemBuilder: (context, index) =>
-          PlasticTypeCard(plasticType: PlasticTypes.all[index], large: desktop),
-    );
-  }
-
-  Widget _desktopMascotCard() {
-    return Container(
-      height: 330,
-      decoration: BoxDecoration(
-        color: AppColors.leaf,
-        borderRadius: BorderRadius.circular(32),
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            width: 260,
-            height: 260,
-            decoration: BoxDecoration(
-              color: AppColors.leafDark.withAlpha(90),
-              shape: BoxShape.circle,
-            ),
-          ),
-          const BottleMascot(size: 230),
-          const Positioned(
-            left: 44,
-            top: 42,
-            child: Icon(
-              Icons.auto_awesome_rounded,
-              color: AppColors.lime,
-              size: 28,
-            ),
-          ),
-          const Positioned(
-            right: 54,
-            top: 72,
-            child: Icon(
-              Icons.auto_awesome_rounded,
-              color: AppColors.cream,
-              size: 20,
-            ),
-          ),
-          const Positioned(
-            right: 72,
-            bottom: 40,
-            child: Icon(
-              Icons.auto_awesome_rounded,
-              color: AppColors.lime,
-              size: 34,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _heroCard() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
-      decoration: BoxDecoration(
-        color: AppColors.leaf,
-        borderRadius: BorderRadius.circular(32),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Text(
-                  'Foto sampah plastik, kami bantu kenali jenisnya',
-                  style: displayStyle(
-                    size: 22,
-                    weight: FontWeight.w700,
-                    color: AppColors.cream,
-                    height: 1.2,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              const BottleMascot(size: 100),
-            ],
-          ),
-          const SizedBox(height: 16),
-          PrimaryButton(
-            label: 'Mulai Scan',
-            icon: Icons.center_focus_strong_rounded,
-            onPressed: onStartScan,
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: SecondaryButton(
-              label: 'Pilih dari Galeri',
-              icon: Icons.photo_library_outlined,
-              onPressed: () => onPickImage(ImageSource.gallery),
-              onGreen: true,
+              ],
             ),
           ),
         ],

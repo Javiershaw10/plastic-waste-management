@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import 'app_components.dart';
 
 const _navigationItems = [
   (label: 'Home', icon: Icons.home_rounded),
@@ -24,177 +25,193 @@ class MobileNavigation extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 5, 16, 12),
-        child: _NavigationCapsule(
-          selectedIndex: selectedIndex,
-          onSelected: onSelected,
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+        child: Container(
+          key: const ValueKey('mobile-navigation'),
+          height: 68,
+          decoration: BoxDecoration(
+            color: AppColors.cream,
+            border: Border.all(color: AppColors.border, width: 2),
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: AppShadows.card,
+          ),
+          child: Row(
+            children: List.generate(_navigationItems.length, (index) {
+              final item = _navigationItems[index];
+              final selected = selectedIndex == index;
+              return Expanded(
+                child: Semantics(
+                  button: true,
+                  label: item.label,
+                  child: InkWell(
+                    key: ValueKey('nav-${item.label.toLowerCase()}'),
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () => onSelected(index),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 3,
+                        vertical: 6,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 150),
+                            width: 42,
+                            height: 30,
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? AppColors.leaf
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.pill,
+                              ),
+                            ),
+                            child: Icon(
+                              item.icon,
+                              size: 20,
+                              color: selected
+                                  ? AppColors.cream
+                                  : AppColors.muted,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            item.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: bodyStyle(
+                              size: 11,
+                              weight: FontWeight.w800,
+                              color: selected
+                                  ? AppColors.leafDark
+                                  : AppColors.muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
         ),
       ),
     );
   }
 }
 
-class DesktopHeader extends StatelessWidget {
-  const DesktopHeader({
-    required this.title,
+class DesktopSidebar extends StatelessWidget {
+  const DesktopSidebar({
     required this.selectedIndex,
     required this.onSelected,
     super.key,
   });
 
-  final String? title;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(48, 24, 48, 12),
-      child: Row(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: const BoxDecoration(
-              color: AppColors.leaf,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Icons.eco_rounded, color: AppColors.lime),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            'Plastik Scan',
-            style: displayStyle(
-              size: 22,
-              weight: FontWeight.w800,
-              color: AppColors.ink,
-            ),
-          ),
-          const SizedBox(width: 24),
-          Expanded(
-            child: title == null
-                ? const SizedBox.shrink()
-                : Text(
-                    title!,
-                    overflow: TextOverflow.ellipsis,
-                    style: displayStyle(size: 26, weight: FontWeight.w800),
-                  ),
-          ),
-          Container(
-            key: const ValueKey('desktop-navigation'),
-            padding: const EdgeInsets.all(5),
-            decoration: BoxDecoration(
-              color: AppColors.cream,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: List.generate(_navigationItems.length, (index) {
-                final item = _navigationItems[index];
-                final selected = selectedIndex == index;
-                return InkWell(
-                  key: ValueKey('nav-${item.label.toLowerCase()}'),
-                  borderRadius: BorderRadius.circular(999),
-                  onTap: () => onSelected(index),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: selected ? AppColors.mint : Colors.transparent,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          item.icon,
-                          size: 19,
-                          color: selected ? AppColors.leaf : AppColors.muted,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          item.label,
-                          style: bodyStyle(
-                            size: 13,
-                            weight: FontWeight.w800,
-                            color: selected
-                                ? AppColors.leafDark
-                                : AppColors.muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _NavigationCapsule extends StatelessWidget {
-  const _NavigationCapsule({
-    required this.selectedIndex,
-    required this.onSelected,
-  });
-
-  final int selectedIndex;
-  final ValueChanged<int> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 72,
-      decoration: BoxDecoration(
-        color: AppColors.cream,
-        borderRadius: BorderRadius.circular(999),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x331F6E37),
-            blurRadius: 24,
-            offset: Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Row(
-        children: List.generate(_navigationItems.length, (index) {
-          final item = _navigationItems[index];
-          final selected = index == selectedIndex;
-          if (index == 1) {
-            return Expanded(
-              child: Semantics(
-                button: true,
-                label: 'Scan',
-                child: InkWell(
-                  key: const ValueKey('nav-scan'),
-                  borderRadius: BorderRadius.circular(999),
-                  onTap: () => onSelected(index),
+      padding: const EdgeInsets.fromLTRB(16, 16, 0, 16),
+      child: Container(
+        key: const ValueKey('desktop-sidebar'),
+        width: 232,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: AppColors.cream,
+          border: Border.all(color: AppColors.border, width: 2),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+          boxShadow: AppShadows.card,
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Container(
-                        width: 46,
-                        height: 46,
-                        decoration: BoxDecoration(
-                          color: AppColors.leaf,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.mint, width: 3),
-                        ),
-                        child: Icon(item.icon, color: AppColors.cream),
+                      Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: AppColors.leaf,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Icon(
+                              Icons.recycling_rounded,
+                              color: AppColors.cream,
+                              size: 23,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: Text(
+                              'PlastikScan',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: displayStyle(
+                                size: 22,
+                                weight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      Text(
-                        item.label,
-                        style: bodyStyle(
-                          size: 12,
-                          weight: FontWeight.w700,
-                          color: selected
-                              ? AppColors.leafDark
-                              : AppColors.muted,
+                      const SizedBox(height: 28),
+                      for (
+                        var index = 0;
+                        index < _navigationItems.length;
+                        index++
+                      )
+                        _SidebarItem(
+                          index: index,
+                          selected: selectedIndex == index,
+                          onSelected: onSelected,
+                        ),
+                      const Spacer(),
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
+                        decoration: BoxDecoration(
+                          color: AppColors.mint,
+                          border: Border.all(
+                            color: AppColors.leaf.withAlpha(90),
+                            width: 1.5,
+                          ),
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
+                        ),
+                        child: Column(
+                          children: [
+                            const BottleMascot(
+                              size: 68,
+                              pose: PlikoPose.wave,
+                              onGreen: false,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Hai, aku Pliko!',
+                              style: displayStyle(
+                                size: 16,
+                                weight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Tanpa login. Gambar tidak disimpan.',
+                              textAlign: TextAlign.center,
+                              style: bodyStyle(
+                                size: 11,
+                                color: AppColors.muted,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -202,37 +219,66 @@ class _NavigationCapsule extends StatelessWidget {
                 ),
               ),
             );
-          }
-          return Expanded(
-            child: Semantics(
-              button: true,
-              label: item.label,
-              child: InkWell(
-                key: ValueKey('nav-${item.label.toLowerCase()}'),
-                borderRadius: BorderRadius.circular(999),
-                onTap: () => onSelected(index),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      item.icon,
-                      size: 23,
-                      color: selected ? AppColors.leaf : AppColors.muted,
-                    ),
-                    Text(
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _SidebarItem extends StatelessWidget {
+  const _SidebarItem({
+    required this.index,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final int index;
+  final bool selected;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final item = _navigationItems[index];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Material(
+        color: selected ? AppColors.leaf : Colors.transparent,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        child: InkWell(
+          key: ValueKey('nav-${item.label.toLowerCase()}'),
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          hoverColor: selected ? null : AppColors.mint,
+          onTap: () => onSelected(index),
+          child: SizedBox(
+            height: 44,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(
+                children: [
+                  Icon(
+                    item.icon,
+                    size: 20,
+                    color: selected ? AppColors.cream : AppColors.muted,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
                       item.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: bodyStyle(
-                        size: 12,
+                        size: 15,
                         weight: FontWeight.w700,
-                        color: selected ? AppColors.leaf : AppColors.muted,
+                        color: selected ? AppColors.cream : AppColors.muted,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-          );
-        }),
+          ),
+        ),
       ),
     );
   }
@@ -250,63 +296,98 @@ class TabletNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final compact = width <= 700;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 14, 24, 10),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
       child: Row(
         children: [
-          Text(
-            'Plastik Scan',
-            style: displayStyle(
-              size: 24,
-              weight: FontWeight.w800,
-              color: AppColors.leafDark,
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.leaf,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.recycling_rounded,
+              color: AppColors.cream,
+              size: 20,
             ),
           ),
-          const Spacer(),
+          const SizedBox(width: 10),
+          Flexible(
+            child: Text(
+              'Plastik Scan',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: displayStyle(
+                size: compact ? 19 : 22,
+                weight: FontWeight.w800,
+                color: AppColors.ink,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
           Container(
-            padding: const EdgeInsets.all(5),
+            key: const ValueKey('tablet-navigation'),
+            padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
               color: AppColors.cream,
-              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: AppColors.border, width: 2),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              boxShadow: AppShadows.card,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: List.generate(_navigationItems.length, (index) {
                 final item = _navigationItems[index];
                 final selected = selectedIndex == index;
-                return InkWell(
-                  key: ValueKey('nav-${item.label.toLowerCase()}'),
-                  borderRadius: BorderRadius.circular(999),
-                  onTap: () => onSelected(index),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: selected ? AppColors.mint : Colors.transparent,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          item.icon,
-                          size: 19,
-                          color: selected ? AppColors.leaf : AppColors.muted,
+                return Semantics(
+                  button: true,
+                  label: item.label,
+                  child: Tooltip(
+                    message: item.label,
+                    child: InkWell(
+                      key: ValueKey('nav-${item.label.toLowerCase()}'),
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      onTap: () => onSelected(index),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 150),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: compact ? 11 : 12,
+                          vertical: 8,
                         ),
-                        const SizedBox(width: 6),
-                        Text(
-                          item.label,
-                          style: bodyStyle(
-                            size: 13,
-                            weight: FontWeight.w800,
-                            color: selected
-                                ? AppColors.leafDark
-                                : AppColors.muted,
-                          ),
+                        decoration: BoxDecoration(
+                          color: selected ? AppColors.leaf : Colors.transparent,
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
                         ),
-                      ],
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              item.icon,
+                              size: 18,
+                              color: selected
+                                  ? AppColors.cream
+                                  : AppColors.muted,
+                            ),
+                            if (!compact) ...[
+                              const SizedBox(width: 6),
+                              Text(
+                                item.label,
+                                style: bodyStyle(
+                                  size: 13,
+                                  weight: FontWeight.w800,
+                                  color: selected
+                                      ? AppColors.cream
+                                      : AppColors.muted,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 );

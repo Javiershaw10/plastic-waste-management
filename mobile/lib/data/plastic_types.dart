@@ -36,7 +36,7 @@ class PlasticTypes {
 
   static const pet = PlasticType(
     code: 'PET',
-    symbol: '♳',
+    symbol: '1',
     fullName: 'Polyethylene Terephthalate',
     example: 'Botol minum',
     background: Color(0xFFDFF0FF),
@@ -52,7 +52,7 @@ class PlasticTypes {
 
   static const hdpe = PlasticType(
     code: 'HDPE',
-    symbol: '♴',
+    symbol: '2',
     fullName: 'High-Density Polyethylene',
     example: 'Botol sabun',
     background: Color(0xFFFFF1C9),
@@ -68,7 +68,7 @@ class PlasticTypes {
 
   static const pp = PlasticType(
     code: 'PP',
-    symbol: '♷',
+    symbol: '5',
     fullName: 'Polypropylene',
     example: 'Gelas plastik',
     background: Color(0xFFFFE1DC),
@@ -84,7 +84,7 @@ class PlasticTypes {
 
   static const ps = PlasticType(
     code: 'PS',
-    symbol: '♸',
+    symbol: '6',
     fullName: 'Polystyrene',
     example: 'Styrofoam',
     background: Color(0xFFECE3FF),

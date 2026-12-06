@@ -142,6 +142,10 @@ void main() {
   testWidgets('shows actual mapped plastic details and confidence', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final result = PredictionResult.fromJson(_recognizedResponse);
 
     await tester.pumpWidget(
@@ -154,9 +158,9 @@ void main() {
       ),
     );
 
-    expect(find.text('HDPE  ♴'), findsOneWidget);
+    expect(find.text('HDPE  2'), findsOneWidget);
     expect(find.text('High-Density Polyethylene'), findsOneWidget);
-    expect(find.text('Keyakinan model 81%'), findsOneWidget);
+    expect(find.text('Tingkat keyakinan 81%'), findsOneWidget);
     expect(
       find.text(
         'HDPE adalah plastik yang cukup kuat dan sering dijumpai pada botol '

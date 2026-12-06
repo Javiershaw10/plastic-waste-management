@@ -27,113 +27,150 @@ class ScanPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final desktop = MediaQuery.sizeOf(context).width > 1024;
-        final wide =
-            MediaQuery.sizeOf(context).width > 1024 ||
-            constraints.maxWidth > 800;
+        final width = constraints.maxWidth;
+        final wide = width >= 740;
+        final compact = width < 420;
+        final previewHeight = wide
+            ? (width * 0.44).clamp(340.0, 440.0)
+            : (width * 0.72).clamp(220.0, 340.0);
+
         return SingleChildScrollView(
-          child: desktop
-              ? _desktopLayout()
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const PageHeading(
-                      title: 'Scan Plastik',
-                      subtitle:
-                          'Ambil foto atau pilih gambar dari perangkatmu.',
-                    ),
-                    const SizedBox(height: 24),
-                    if (wide)
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              PageHeading(
+                title: 'Scan Plastik',
+                subtitle: 'Foto atau pilih gambar sampah plastikmu.',
+                trailing: wide
+                    ? const Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Expanded(flex: 6, child: _preview(height: 420)),
-                          const SizedBox(width: 28),
-                          Expanded(
-                            flex: 5,
-                            child: Padding(
-                              padding: const EdgeInsets.only(top: 12),
-                              child: _controls(context),
-                            ),
+                          SizedBox(width: 120, child: DottedPath()),
+                          SizedBox(width: 10),
+                          Icon(
+                            Icons.auto_awesome_rounded,
+                            color: AppColors.leaf,
+                            size: 24,
                           ),
                         ],
                       )
-                    else ...[
-                      _preview(height: constraints.maxWidth > 600 ? 360 : 270),
-                      const SizedBox(height: 20),
-                      _controls(context),
-                    ],
-                    const SizedBox(height: 24),
+                    : null,
+              ),
+              SizedBox(height: wide ? 22 : 16),
+              if (wide)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 6,
+                      child: _preview(height: previewHeight, compact: false),
+                    ),
+                    const SizedBox(width: 24),
+                    Expanded(
+                      flex: 5,
+                      child: Column(
+                        children: [
+                          _controls(compact: false),
+                          const SizedBox(height: 18),
+                          _photoTips(compact: false),
+                        ],
+                      ),
+                    ),
                   ],
-                ),
+                )
+              else ...[
+                _preview(height: previewHeight, compact: compact),
+                const SizedBox(height: 16),
+                _controls(compact: compact),
+                const SizedBox(height: 16),
+                _photoTips(compact: compact),
+              ],
+              const SizedBox(height: 16),
+            ],
+          ),
         );
       },
     );
   }
 
-  Widget _desktopLayout() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(flex: 6, child: _desktopPreview()),
-        const SizedBox(width: 24),
-        Expanded(flex: 6, child: _desktopControls()),
-      ],
-    );
-  }
-
-  Widget _desktopPreview() {
-    return Container(
-      height: 560,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppColors.cream,
-        borderRadius: BorderRadius.circular(32),
-      ),
+  Widget _preview({required double height, required bool compact}) {
+    return AppCard(
+      padding: EdgeInsets.all(compact ? 12 : 16),
+      radius: AppRadius.xl,
       child: Stack(
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             child: Container(
-              color: const Color(0xFFDFF0E3),
+              color: AppColors.mint,
               width: double.infinity,
-              height: double.infinity,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 360),
-                  child: ImagePreview(imageBytes: imageBytes, height: 400),
-                ),
-              ),
+              constraints: BoxConstraints(minHeight: height),
+              alignment: Alignment.center,
+              child: imageBytes == null
+                  ? Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          BottleMascot(
+                            size: compact ? 76 : 104,
+                            pose: PlikoPose.magnify,
+                            onGreen: false,
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            'Belum ada gambar',
+                            textAlign: TextAlign.center,
+                            style: displayStyle(
+                              size: compact ? 18 : 20,
+                              weight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.cream,
+                              border: Border.all(
+                                color: AppColors.border,
+                                width: 1.5,
+                              ),
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.pill,
+                              ),
+                            ),
+                            child: Text(
+                              'Pilih kamera atau galeri untuk mulai',
+                              textAlign: TextAlign.center,
+                              style: bodyStyle(
+                                size: 12,
+                                weight: FontWeight.w700,
+                                color: AppColors.muted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : ImagePreview(
+                      imageBytes: imageBytes,
+                      height: height,
+                      fit: BoxFit.contain,
+                    ),
             ),
           ),
-          Positioned.fill(
+          const Positioned.fill(
             child: IgnorePointer(
-              child: DashedPreviewBorder(child: const SizedBox.expand()),
+              child: DashedPreviewBorder(child: SizedBox.expand()),
             ),
           ),
-          if (imageBytes == null)
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: Container(
-                margin: const EdgeInsets.only(bottom: 14),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.cream,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  'Pilih kamera atau galeri untuk mulai',
-                  style: bodyStyle(size: 14, color: AppColors.muted),
-                ),
-              ),
-            ),
-          if (imageBytes != null)
+          if (imageBytes != null && !isClassifying)
             Positioned(
-              right: 12,
-              top: 12,
+              right: 10,
+              top: 10,
               child: IconButton.filledTonal(
                 tooltip: 'Ganti gambar',
                 onPressed: onClearImage,
@@ -145,57 +182,58 @@ class ScanPage extends StatelessWidget {
     );
   }
 
-  Widget _desktopControls() {
-    return Container(
-      height: 560,
-      padding: const EdgeInsets.all(26),
-      decoration: BoxDecoration(
-        color: AppColors.cream,
-        borderRadius: BorderRadius.circular(32),
-      ),
+  Widget _controls({required bool compact}) {
+    return AppCard(
+      padding: EdgeInsets.all(compact ? 16 : 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'Sudah pas?',
-            style: displayStyle(size: 26, weight: FontWeight.w800),
+            style: displayStyle(
+              size: compact ? 22 : 24,
+              weight: FontWeight.w800,
+            ),
           ),
           Text(
             'Pastikan objek terlihat jelas.',
             style: bodyStyle(color: AppColors.muted),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 16),
           Row(
             children: [
               Expanded(
                 child: SecondaryButton(
                   label: 'Kamera',
                   icon: Icons.photo_camera_outlined,
-                  onPressed: onOpenCamera,
+                  onPressed: isClassifying ? () {} : onOpenCamera,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: SecondaryButton(
                   label: 'Galeri',
                   icon: Icons.photo_library_outlined,
-                  onPressed: onPickGallery,
+                  onPressed: isClassifying ? () {} : onPickGallery,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
             child: PrimaryButton(
-              label: isClassifying ? 'Lagi mengenali...' : 'Klasifikasikan',
-              icon: isClassifying ? null : Icons.auto_awesome_rounded,
+              label: isClassifying
+                  ? 'Lagi mengenali plastikmu...'
+                  : 'Klasifikasikan',
+              icon: isClassifying ? null : Icons.center_focus_strong_rounded,
               isLoading: isClassifying,
               enabled: imageBytes != null && !isClassifying,
               onPressed: onClassify,
             ),
           ),
-          if (imageBytes != null)
+          if (imageBytes != null && !isClassifying) ...[
+            const SizedBox(height: 6),
             Center(
               child: TextButton(
                 onPressed: onClearImage,
@@ -203,192 +241,63 @@ class ScanPage extends StatelessWidget {
                   'Ganti gambar',
                   style: bodyStyle(
                     weight: FontWeight.w800,
-                    color: AppColors.leafDark,
+                    color: AppColors.leaf,
                   ),
                 ),
               ),
             ),
-          const Spacer(),
-          Text(
-            'Tips foto yang mudah dikenali',
-            style: bodyStyle(size: 14, weight: FontWeight.w800),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _checklistCard(
-                  icon: Icons.wb_sunny_outlined,
-                  title: 'Cahaya terang',
-                  description: 'Foto di tempat yang cukup cahaya',
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _checklistCard(
-                  icon: Icons.filter_1_rounded,
-                  title: 'Satu objek',
-                  description: 'Satu sampah per foto',
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _checklistCard(
-                  icon: Icons.photo_camera_outlined,
-                  title: 'Tidak buram',
-                  description: 'Tahan kamera sebentar',
-                ),
-              ),
-            ],
-          ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _checklistCard({
-    required IconData icon,
-    required String title,
-    required String description,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.mint,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: const BoxDecoration(
-              color: AppColors.lime,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 19, color: AppColors.ink),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
+  Widget _photoTips({required bool compact}) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        BottleMascot(
+          size: compact ? 64 : 78,
+          pose: PlikoPose.point,
+          onGreen: false,
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: SpeechBubble(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  title,
-                  style: bodyStyle(size: 13, weight: FontWeight.w800),
+                  'Tips foto',
+                  style: displayStyle(
+                    size: compact ? 16 : 18,
+                    weight: FontWeight.w800,
+                  ),
                 ),
-                Text(
-                  description,
-                  style: bodyStyle(size: 11, color: AppColors.muted),
-                ),
+                const SizedBox(height: 4),
+                _tip(Icons.wb_sunny_outlined, 'Cahaya terang'),
+                _tip(Icons.filter_center_focus_rounded, 'Satu objek'),
+                _tip(Icons.photo_camera_outlined, 'Tidak buram'),
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _preview({required double height}) {
-    return DashedPreviewBorder(
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
-        child: Stack(
-          children: [
-            SizedBox(
-              width: double.infinity,
-              child: ImagePreview(imageBytes: imageBytes, height: height),
-            ),
-            if (imageBytes == null)
-              Positioned(
-                left: 16,
-                right: 16,
-                bottom: 18,
-                child: Column(
-                  children: [
-                    Text(
-                      'Belum ada gambar',
-                      style: displayStyle(size: 20, weight: FontWeight.w800),
-                    ),
-                    Text(
-                      'Pilih foto plastik untuk melihat pratinjaunya.',
-                      textAlign: TextAlign.center,
-                      style: bodyStyle(size: 13, color: AppColors.muted),
-                    ),
-                  ],
-                ),
-              ),
-            if (imageBytes != null)
-              Positioned(
-                top: 12,
-                right: 12,
-                child: IconButton.filledTonal(
-                  tooltip: 'Ganti gambar',
-                  onPressed: onClearImage,
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ),
-          ],
         ),
-      ),
-    );
-  }
-
-  Widget _controls(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Sudah pas? Pastikan objek terlihat jelas ya.',
-          style: bodyStyle(size: 15, weight: FontWeight.w700),
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: SecondaryButton(
-                label: 'Kamera',
-                icon: Icons.photo_camera_outlined,
-                onPressed: onOpenCamera,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: SecondaryButton(
-                label: 'Galeri',
-                icon: Icons.photo_library_outlined,
-                onPressed: onPickGallery,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-        SizedBox(
-          width: double.infinity,
-          child: PrimaryButton(
-            label: isClassifying ? 'Lagi mengenali...' : 'Klasifikasikan',
-            icon: isClassifying ? null : Icons.auto_awesome_rounded,
-            isLoading: isClassifying,
-            enabled: imageBytes != null && !isClassifying,
-            onPressed: onClassify,
-          ),
-        ),
-        if (imageBytes != null) ...[
-          const SizedBox(height: 8),
-          Center(
-            child: TextButton(
-              onPressed: onClearImage,
-              child: Text(
-                'Ganti gambar',
-                style: bodyStyle(
-                  weight: FontWeight.w800,
-                  color: AppColors.leafDark,
-                ),
-              ),
-            ),
-          ),
-        ],
       ],
+    );
+  }
+
+  Widget _tip(IconData icon, String label) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        children: [
+          Icon(icon, size: 17, color: AppColors.leaf),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(label, style: bodyStyle(size: 13, weight: FontWeight.w700)),
+          ),
+        ],
+      ),
     );
   }
 }
