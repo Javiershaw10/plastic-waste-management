@@ -4,11 +4,7 @@
   "outputDirectory": "mobile/build/web",
   "functions": {
     "api/index.py": {
-      "includeFiles": [
-        "backend/app/**",
-        "ml/models/resnet50_open_set_best.pth",
-        "ml/models/resnet50_open_set_classes.json"
-      ],
+      "includeFiles": "{backend/app/**,ml/models/**}",
       "maxDuration": 300
     }
   }
