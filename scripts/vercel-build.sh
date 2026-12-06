@@ -6,8 +6,18 @@ MODEL_PATH="$ROOT_DIR/ml/models/resnet50_open_set_best.pth"
 MAPPING_PATH="$ROOT_DIR/ml/models/resnet50_open_set_classes.json"
 
 if git lfs version >/dev/null 2>&1; then
-  git -C "$ROOT_DIR" lfs pull \
-    --include="ml/models/resnet50_open_set_best.pth"
+  if [ -n "${VERCEL_GIT_REPO_OWNER:-}" ] && [ -n "${VERCEL_GIT_REPO_SLUG:-}" ]; then
+    REPOSITORY_URL="https://github.com/${VERCEL_GIT_REPO_OWNER}/${VERCEL_GIT_REPO_SLUG}.git"
+    git -C "$ROOT_DIR" config remote.origin.url "$REPOSITORY_URL"
+  else
+    REPOSITORY_URL="$(git -C "$ROOT_DIR" remote get-url origin 2>/dev/null || true)"
+  fi
+
+  if [ -n "$REPOSITORY_URL" ]; then
+    git -C "$ROOT_DIR" config lfs.url "${REPOSITORY_URL%/}/info/lfs"
+    git -C "$ROOT_DIR" lfs pull \
+      --include="ml/models/resnet50_open_set_best.pth"
+  fi
 fi
 
 if [ ! -f "$MODEL_PATH" ] || [ "$(wc -c < "$MODEL_PATH")" -lt 10000000 ]; then

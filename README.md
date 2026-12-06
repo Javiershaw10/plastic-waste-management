@@ -131,7 +131,7 @@ git commit -m "Configure Vercel deployment"
 git push origin main
 ```
 
-Di Vercel, impor repository GitHub tersebut dan aktifkan dukungan **Large Functions** bila tersedia pada akun. Bundle Python memuat PyTorch dan checkpoint model; batas standar Function dapat terlampaui. Build juga memerlukan Flutter SDK dan mengunduh versi stabil yang dipin di `scripts/vercel-build.sh`. Periksa deployment log untuk memastikan Git LFS mengambil bobot penuh, lalu verifikasi `/health` dan coba klasifikasi dari situs.
+Di Vercel, impor repository GitHub tersebut dan aktifkan dukungan **Large Functions** bila tersedia pada akun. Bundle Python memuat PyTorch CPU dan checkpoint model; batas standar Function dapat terlampaui. Build mengambil checkpoint melalui endpoint Git LFS repository dan mengunduh Flutter SDK stabil yang dipin di `scripts/vercel-build.sh`. Periksa deployment log untuk memastikan Git LFS mengambil bobot penuh, lalu verifikasi `/health` dan coba klasifikasi dari situs.
 
 ### Aplikasi Android
 
