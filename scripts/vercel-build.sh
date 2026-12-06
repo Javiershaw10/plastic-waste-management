@@ -37,7 +37,7 @@ if [ "$MODEL_SIZE" -lt 10000000 ]; then
   cat > "$ASKPASS_PATH" <<'EOF'
 #!/bin/sh
 case "$1" in
-  *Username*) printf '%s\n' 'x-access-token' ;;
+  *Username*) printf '%s\n' "${VERCEL_GIT_REPO_OWNER:-x-access-token}" ;;
   *Password*) printf '%s\n' "$GITHUB_TOKEN" ;;
   *) exit 1 ;;
 esac
@@ -46,8 +46,11 @@ EOF
   export GIT_ASKPASS="$ASKPASS_PATH"
   export GIT_TERMINAL_PROMPT=0
   trap 'rm -f "$ASKPASS_PATH"' EXIT
-  git -C "$ROOT_DIR" lfs pull \
-    --include="ml/models/resnet50_open_set_best.pth"
+  if ! git -C "$ROOT_DIR" lfs pull \
+    --include="ml/models/resnet50_open_set_best.pth"; then
+    echo "GitHub rejected the Git LFS download. Verify GITHUB_TOKEN has read access to this repository and that the model LFS object was pushed (git lfs push origin main)." >&2
+    exit 1
+  fi
 fi
 
 if [ ! -f "$MODEL_PATH" ] || [ "$(wc -c < "$MODEL_PATH")" -lt 10000000 ]; then
