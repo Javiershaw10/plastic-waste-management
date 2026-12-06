@@ -29,7 +29,7 @@ class AppRadius {
 class AppBreakpoints {
   const AppBreakpoints._();
 
-  static const double mobileMax = 600;
+  static const double mobileMax = 700;
   static const double tabletMax = 1024;
 }
 

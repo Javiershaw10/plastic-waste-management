@@ -329,6 +329,7 @@ class _LearnCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             plasticType.description,
+            textAlign: TextAlign.justify,
             style: bodyStyle(
               size: compact ? 13 : 14,
               weight: FontWeight.w600,

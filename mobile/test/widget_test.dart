@@ -124,8 +124,8 @@ void main() {
       const Size(1025, 620),
       const Size(1024, 768),
       const Size(800, 900),
-      const Size(601, 800),
-      const Size(600, 800),
+      const Size(720, 800),
+      const Size(650, 800),
       const Size(390, 844),
       const Size(320, 640),
     ]) {
@@ -137,7 +137,7 @@ void main() {
       expect(find.text('Yuk kenali sampah plastikmu'), findsOneWidget);
       final expectedNavKey = size.width > 1024
           ? 'desktop-sidebar'
-          : size.width > 600
+          : size.width > 700
           ? 'tablet-navigation'
           : 'mobile-navigation';
       expect(find.byKey(ValueKey(expectedNavKey)), findsOneWidget);

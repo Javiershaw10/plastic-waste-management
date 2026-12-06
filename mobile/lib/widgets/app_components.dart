@@ -387,19 +387,32 @@ class SectionTitle extends StatelessWidget {
         style: displayStyle(size: 20, weight: FontWeight.w800),
       );
     }
-    return Row(
-      children: [
-        const Icon(Icons.eco_outlined, size: 22, color: AppColors.leaf),
-        const SizedBox(width: 8),
-        Flexible(
-          child: Text(
-            title,
-            style: displayStyle(size: 22, weight: FontWeight.w800),
-          ),
-        ),
-        const SizedBox(width: 12),
-        const Expanded(child: DottedPath(maxWidth: 200)),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final showLine = constraints.maxWidth >= 350;
+        return Row(
+          children: [
+            const Icon(Icons.eco_outlined, size: 22, color: AppColors.leaf),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: displayStyle(size: 20, weight: FontWeight.w800),
+                ),
+              ),
+            ),
+            if (showLine) ...[
+              const SizedBox(width: 12),
+              const SizedBox(width: 72, child: DottedPath()),
+            ],
+          ],
+        );
+      },
     );
   }
 }

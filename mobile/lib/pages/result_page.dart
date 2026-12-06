@@ -420,7 +420,11 @@ class ResultPage extends StatelessWidget {
         InfoCard(
           title: 'Apa itu ${plasticType.code}?',
           icon: Icons.info_outline_rounded,
-          child: Text(plasticType.description, style: bodyStyle()),
+          child: Text(
+            plasticType.description,
+            textAlign: TextAlign.justify,
+            style: bodyStyle(),
+          ),
         ),
         const SizedBox(height: 14),
         InfoCard(
@@ -447,7 +451,11 @@ class ResultPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(plasticType.recycling, style: bodyStyle()),
+              Text(
+                plasticType.recycling,
+                textAlign: TextAlign.justify,
+                style: bodyStyle(),
+              ),
               const SizedBox(height: 10),
               Text(
                 'Aturan bisa berbeda di tiap daerah.',
