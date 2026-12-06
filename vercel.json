@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "bash scripts/vercel-build.sh",
+  "outputDirectory": "mobile/build/web",
+  "functions": {
+    "api/index.py": {
+      "includeFiles": [
+        "backend/app/**",
+        "ml/models/resnet50_open_set_best.pth",
+        "ml/models/resnet50_open_set_classes.json"
+      ],
+      "maxDuration": 300
+    }
+  }
+}

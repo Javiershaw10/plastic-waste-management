@@ -118,6 +118,21 @@ Pada komputer Windows dengan PyTorch/CUDA yang sesuai, jalankan `.\ml\run_open_s
 
 Backend menggunakan checkpoint open-set `ml/models/resnet50_open_set_best.pth` secara default setelah dievaluasi. Untuk kembali menggunakan checkpoint empat kelas, atur `RESNET50_MODEL_ARTIFACT=resnet50` sebelum menjalankan backend.
 
+#### Deploy web dan backend melalui Vercel
+
+Repository ini menyiapkan satu proyek Vercel: Flutter Web dibangun sebagai situs statis dan FastAPI dijalankan sebagai Python Function. Root proyek Vercel harus tetap di root repository. Saat mengimpor repository di Vercel, pilih branch produksi yang diinginkan; `vercel.json` menjalankan `scripts/vercel-build.sh`, yang membangun `mobile/build/web` dan memakai domain deployment Vercel sebagai URL API.
+
+Checkpoint open-set dilacak dengan Git LFS. Setelah Git LFS terpasang, commit file konfigurasi dan artefak model berikut bersama perubahan deployment:
+
+```powershell
+git add .gitattributes .gitignore .python-version pyproject.toml requirements.txt vercel.json api scripts README.md
+git add -f ml\models\resnet50_open_set_best.pth ml\models\resnet50_open_set_classes.json
+git commit -m "Configure Vercel deployment"
+git push origin main
+```
+
+Di Vercel, impor repository GitHub tersebut dan aktifkan dukungan **Large Functions** bila tersedia pada akun. Bundle Python memuat PyTorch dan checkpoint model; batas standar Function dapat terlampaui. Build juga memerlukan Flutter SDK dan mengunduh versi stabil yang dipin di `scripts/vercel-build.sh`. Periksa deployment log untuk memastikan Git LFS mengambil bobot penuh, lalu verifikasi `/health` dan coba klasifikasi dari situs.
+
 ### Aplikasi Android
 
 Memerlukan Flutter SDK dan Android toolchain:
