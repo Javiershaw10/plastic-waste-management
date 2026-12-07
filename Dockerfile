@@ -9,8 +9,8 @@ RUN pip install --no-cache-dir -r /app/backend/requirements.txt -r /app/ml/requi
 
 COPY backend/ /app/backend/
 COPY ml/src/plastic_waste_ml/ /app/ml/src/plastic_waste_ml/
-COPY ml/models/resnet50_open_set_best.pth /app/backend/ml/models/resnet50_open_set_best.pth
-COPY ml/models/resnet50_open_set_classes.json /app/backend/ml/models/resnet50_open_set_classes.json
+COPY ml/models/resnet50_open_set_best.pth /app/ml/models/resnet50_open_set_best.pth
+COPY ml/models/resnet50_open_set_classes.json /app/ml/models/resnet50_open_set_classes.json
 
 ENV OMP_NUM_THREADS=1
 ENV MKL_NUM_THREADS=1
@@ -21,4 +21,4 @@ ENV PYTHONPATH=/app/ml/src
 EXPOSE 7860
 
 WORKDIR /app/backend
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "7860", "--workers", "1"]
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-7860} --workers 1"]
