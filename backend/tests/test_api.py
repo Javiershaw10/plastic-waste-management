@@ -37,7 +37,7 @@ def test_health_reports_loaded_model() -> None:
         )
 
     assert response.status_code == 200
-    assert response.headers["access-control-allow-origin"] == "http://localhost:5000"
+    assert response.headers["access-control-allow-origin"] == "*"
     assert response.json() == {
         "status": "ok",
         "model": "resnet50",
@@ -57,7 +57,7 @@ def test_local_web_origin_can_preflight_multipart_prediction() -> None:
         )
 
     assert response.status_code == 200
-    assert response.headers["access-control-allow-origin"] == "http://127.0.0.1:8765"
+    assert response.headers["access-control-allow-origin"] == "*"
     assert "POST" in response.headers["access-control-allow-methods"]
 
 

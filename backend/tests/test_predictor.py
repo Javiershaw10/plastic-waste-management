@@ -6,7 +6,7 @@ from PIL import Image
 from torch import nn
 
 import app.services.predictor as predictor_module
-from app.config import OPEN_SET_CLASS_NAMES
+from app.config import CHECKPOINT_PATH, CLASS_MAPPING_PATH, OPEN_SET_CLASS_NAMES
 
 
 def test_load_predictor_supports_open_set_checkpoint(tmp_path, monkeypatch):
@@ -58,3 +58,13 @@ def test_load_predictor_supports_open_set_checkpoint(tmp_path, monkeypatch):
 
     assert tuple(probabilities) == OPEN_SET_CLASS_NAMES
     assert sum(probabilities.values()) == pytest.approx(1.0)
+
+
+def test_default_checkpoint_loads_five_classes():
+    assert CHECKPOINT_PATH.name == "resnet50_open_set_best.pth"
+    assert CLASS_MAPPING_PATH.name == "resnet50_open_set_classes.json"
+
+    predictor = predictor_module.load_predictor()
+    probabilities = predictor.predict(Image.new("RGB", (32, 24)))
+
+    assert tuple(probabilities) == OPEN_SET_CLASS_NAMES

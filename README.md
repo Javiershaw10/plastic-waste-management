@@ -1,3 +1,9 @@
+---
+title: Plastik Scan API
+sdk: docker
+app_port: 7860
+---
+
 # Klasifikasi Sampah Plastik
 
 Kerangka awal proyek aplikasi klasifikasi sampah plastik berbasis Deep Learning. Proyek mengikuti [PRD](./PRD.md) dan dipisahkan menjadi aplikasi Android Flutter, backend FastAPI, serta eksperimen model PyTorch.
@@ -118,28 +124,9 @@ Pada komputer Windows dengan PyTorch/CUDA yang sesuai, jalankan `.\ml\run_open_s
 
 Backend menggunakan checkpoint open-set `ml/models/resnet50_open_set_best.pth` secara default setelah dievaluasi. Untuk kembali menggunakan checkpoint empat kelas, atur `RESNET50_MODEL_ARTIFACT=resnet50` sebelum menjalankan backend.
 
-#### Deploy web dan backend melalui Vercel
+#### Deploy backend melalui Hugging Face Spaces
 
-Repository ini menyiapkan satu proyek Vercel: Flutter Web dibangun sebagai situs statis dan FastAPI dijalankan sebagai Python Function. Root proyek Vercel harus tetap di root repository. Saat mengimpor repository di Vercel, pilih branch produksi yang diinginkan; `vercel.json` menjalankan `scripts/vercel-build.sh`, yang membangun `mobile/build/web` dan memakai domain deployment Vercel sebagai URL API.
-
-Checkpoint open-set dilacak dengan Git LFS. Build Vercel memerlukan environment variable `GITHUB_TOKEN` berisi fine-grained GitHub token dengan akses **Contents: Read-only** ke repository agar dapat mengambil bobot LFS. Tambahkan token hanya di Vercel Project Settings → Environment Variables untuk Preview dan Production; jangan commit atau membagikannya. Setelah Git LFS terpasang, commit file konfigurasi dan artefak model berikut bersama perubahan deployment:
-
-```powershell
-git add .gitattributes .gitignore .python-version pyproject.toml vercel.json api scripts README.md
-git add -f ml\models\resnet50_open_set_best.pth ml\models\resnet50_open_set_classes.json
-git commit -m "Configure Vercel deployment"
-git push origin main
-```
-
-Jika log Vercel menampilkan `batch response: Not Found`, pastikan token memiliki akses ke repository yang tepat dan upload objek model dari terminal lokal:
-
-```powershell
-git lfs push origin main
-```
-
-Kemudian redeploy setelah perubahan environment variable tersimpan.
-
-Di Vercel, impor repository GitHub tersebut dan aktifkan dukungan **Large Functions** bila tersedia pada akun. Bundle Python memuat PyTorch CPU dan checkpoint model; batas standar Function dapat terlampaui. Build mengambil checkpoint melalui endpoint Git LFS repository dan mengunduh Flutter SDK stabil yang dipin di `scripts/vercel-build.sh`. Periksa deployment log untuk memastikan Git LFS mengambil bobot penuh, lalu verifikasi `/health` dan coba klasifikasi dari situs.
+Space menggunakan Dockerfile root dengan port 7860. Image membawa backend FastAPI dan checkpoint ResNet50 open-set lima kelas (HDPE, PET, PP, PS, NON_PLASTIC). Untuk menjalankan lokal, gunakan docker build -t plastik-scan . lalu docker run -p 7860:7860 plastik-scan; endpoint health tersedia di /health.
 
 ### Aplikasi Android
 

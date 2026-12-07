@@ -30,6 +30,8 @@ local.properties
 *.onnx
 ml/models/*
 !ml/models/.gitkeep
+!ml/models/resnet50_open_set_best.pth
+!ml/models/resnet50_open_set_classes.json
 
 dataset/train/*
 !dataset/train/.gitkeep

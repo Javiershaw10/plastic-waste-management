@@ -1,4 +1,3 @@
-import os
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 
@@ -25,13 +24,8 @@ def create_app(
     )
     application.add_middleware(
         CORSMiddleware,
-        allow_origins=[
-            origin.strip()
-            for origin in os.environ.get("CORS_ALLOWED_ORIGINS", "").split(",")
-            if origin.strip()
-        ],
-        allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
-        allow_methods=["GET", "POST"],
+        allow_origins=["*"],
+        allow_methods=["*"],
         allow_headers=["*"],
     )
     application.include_router(router)
