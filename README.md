@@ -128,6 +128,10 @@ Backend menggunakan checkpoint open-set `ml/models/resnet50_open_set_best.pth` s
 
 Space menggunakan Dockerfile root dengan port 7860. Image membawa backend FastAPI dan checkpoint ResNet50 open-set lima kelas (HDPE, PET, PP, PS, NON_PLASTIC). Untuk menjalankan lokal, gunakan docker build -t plastik-scan . lalu docker run -p 7860:7860 plastik-scan; endpoint health tersedia di /health.
 
+#### Deploy Flutter Web di Vercel
+
+Gunakan repository root sebagai **Root Directory**, preset **Other**, Build Command `bash scripts/vercel-frontend-build.sh`, dan Output Directory `mobile/build/web`. Tambahkan environment variable `API_BASE_URL` dengan URL HTTPS backend Railway, misalnya `https://plastic-waste-management-production.up.railway.app`. Script memasang Flutter SDK 3.50.1 dan meneruskan URL tersebut ke Flutter saat build.
+
 ### Aplikasi Android
 
 Memerlukan Flutter SDK dan Android toolchain:
