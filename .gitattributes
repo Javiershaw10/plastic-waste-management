@@ -1,2 +1,1 @@
 * text=auto eol=lf
-ml/models/resnet50_open_set_best.pth filter=lfs diff=lfs merge=lfs -text
